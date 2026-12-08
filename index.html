@@ -711,6 +711,17 @@
           </div>
         </div>
 
+        <div class="field hidden" id="freqModeHelper">
+          <label for="freqMaterialSelect">Material para la velocidad (V) <span class="label-hint">(elige un material o escribe V manual)</span></label>
+          <div class="optional-picker-row">
+            <select id="freqMaterialSelect"></select>
+            <div class="segmented" style="min-width: 150px;">
+              <button type="button" id="btnFreqLong" class="active" title="Onda Longitudinal">Long. (V<sub>L</sub>)</button>
+              <button type="button" id="btnFreqShear" title="Onda de Corte / Transversal">Corte (V<sub>S</sub>)</button>
+            </div>
+          </div>
+        </div>
+
         <div class="field" id="velocityField">
           <label for="velocityInput">Velocidad del material (V) <span class="label-hint" id="velocityHint">(se llena autom&aacute;ticamente)</span></label>
           <div class="input-row">
@@ -745,17 +756,6 @@
             <button type="button" class="preset-btn" data-val="5" data-unit="mm">5 mm</button>
           </div>
         </div>
-
-        <details class="optional-picker hidden" id="freqModeHelper">
-          <summary>Opcional: cargar velocidad desde un material de la tabla</summary>
-          <div class="optional-picker-row">
-            <select id="freqMaterialSelect"></select>
-            <div class="segmented" style="min-width: 145px;">
-              <button type="button" id="btnFreqLong" class="active">V<sub>L</sub></button>
-              <button type="button" id="btnFreqShear">V<sub>S</sub></button>
-            </div>
-          </div>
-        </details>
 
         <div class="field" id="freqField">
           <label for="freqInput">Frecuencia del transductor (f)</label>
@@ -1027,7 +1027,7 @@
 
       const noneOpt = document.createElement("option");
       noneOpt.value = "";
-      noneOpt.textContent = "— Seleccionar material (opcional) —";
+      noneOpt.textContent = "— Escribir velocidad manual —";
       el.freqMaterialSelect.appendChild(noneOpt);
 
       MATERIALS.forEach((m, idx) => {
@@ -1327,7 +1327,7 @@
         el.customTag.textContent = state.customVelocity ? "Velocidad manual" : "";
       } else if (isFrequency) {
         el.inputPanelTitle.textContent = "Ingresa velocidad y longitud de onda";
-        el.velocityHint.textContent = "(ingresa el valor o elige de la tabla)";
+        el.velocityHint.textContent = "(se llena al elegir material o escríbela manual)";
         el.velocityUnit.value = state.frequencyMode.velocityUnit;
         state.velocityUnit = state.frequencyMode.velocityUnit;
         el.velocityInput.value = state.frequencyMode.velocity;
