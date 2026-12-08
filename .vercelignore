@@ -1,6 +1,8 @@
 *.xlsx
+*.docx
 *.jpeg
 *.jpg
+PAPELES DE CURSO/
 calculadora_longitud_onda.html
 .git/
 .env.local

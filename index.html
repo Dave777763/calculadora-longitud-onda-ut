@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Calculadora de Longitud de Onda — Ultrasonido (UT)</title>
+  <title>Calculadora de Ultrasonido (UT) — Longitud de Onda, Frecuencia y Velocidad</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -73,6 +73,174 @@
       font-weight: 600;
       padding: 8px 16px;
       border-radius: 999px;
+    }
+
+    .mode-switcher {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    @media (max-width: 680px) {
+      .mode-switcher { grid-template-columns: 1fr; }
+    }
+
+    .mode-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      color: var(--muted);
+      cursor: pointer;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      transition: all 0.16s ease;
+    }
+
+    .mode-btn:hover {
+      border-color: rgba(56, 189, 248, 0.5);
+      color: var(--text);
+      background: #233046;
+    }
+
+    .mode-btn.active {
+      background: linear-gradient(135deg, rgba(2, 132, 199, 0.28), rgba(56, 189, 248, 0.12));
+      border-color: var(--accent);
+      color: #fff;
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.25);
+    }
+
+    .mode-btn .mode-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      display: block;
+    }
+
+    .mode-btn .mode-sub {
+      font-size: 0.76rem;
+      color: var(--muted);
+      display: block;
+      margin-top: 2px;
+    }
+
+    .mode-btn.active .mode-sub {
+      color: #cbd5e1;
+    }
+
+    .mode-btn .mode-eq {
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .mode-btn.active .mode-eq {
+      background: var(--accent-strong);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .hidden { display: none !important; }
+
+    .info-note {
+      background: var(--accent-soft);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      color: #cbd5e1;
+      border-radius: 9px;
+      padding: 11px 13px;
+      font-size: 0.83rem;
+      margin-top: 14px;
+      line-height: 1.5;
+    }
+
+    .info-note strong { color: var(--accent); }
+
+    .match-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 11px 13px;
+      margin-bottom: 14px;
+    }
+
+    .match-box .match-title {
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .match-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .match-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 9px;
+      border-radius: 7px;
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(51, 65, 85, 0.7);
+      font-size: 0.82rem;
+    }
+
+    .match-item-main {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .match-item-name {
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .match-item-val {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .match-badge {
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .match-badge.close {
+      background: rgba(52, 211, 153, 0.16);
+      color: var(--success);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+    }
+
+    .match-badge.near {
+      background: rgba(251, 191, 36, 0.14);
+      color: var(--warning);
+      border: 1px solid rgba(251, 191, 36, 0.32);
+    }
+
+    .match-badge.far {
+      background: rgba(148, 163, 184, 0.12);
+      color: var(--muted);
+      border: 1px solid rgba(148, 163, 184, 0.25);
     }
 
     .grid-main {
@@ -424,11 +592,35 @@
   <div class="container">
     <header>
       <div class="title-group">
-        <h1>Calculadora de Longitud de Onda (&lambda;)</h1>
-        <p>Ensayos No Destructivos por Ultrasonido (UT) &middot; Tabla de Propiedades Ac&uacute;sticas</p>
+        <h1>Calculadora de Ondas Ultras&oacute;nicas (UT)</h1>
+        <p>Ensayos No Destructivos por Ultrasonido &middot; &lambda;, f y V &middot; Tabla de Propiedades Ac&uacute;sticas</p>
       </div>
-      <div class="formula-badge">&lambda; = V / f</div>
+      <div class="formula-badge" id="formulaBadge">&lambda; = V / f</div>
     </header>
+
+    <div class="mode-switcher" id="modeSwitcher" role="tablist" aria-label="Variable a calcular">
+      <button type="button" class="mode-btn active" data-mode="wavelength" role="tab" aria-selected="true">
+        <div>
+          <span class="mode-title">Longitud de onda (&lambda;)</span>
+          <span class="mode-sub">A partir de velocidad y frecuencia</span>
+        </div>
+        <span class="mode-eq">&lambda; = V / f</span>
+      </button>
+      <button type="button" class="mode-btn" data-mode="frequency" role="tab" aria-selected="false">
+        <div>
+          <span class="mode-title">Frecuencia (f)</span>
+          <span class="mode-sub">A partir de velocidad y &lambda;</span>
+        </div>
+        <span class="mode-eq">f = V / &lambda;</span>
+      </button>
+      <button type="button" class="mode-btn" data-mode="velocity" role="tab" aria-selected="false">
+        <div>
+          <span class="mode-title">Velocidad del material (V)</span>
+          <span class="mode-sub">A partir de &lambda; y frecuencia</span>
+        </div>
+        <span class="mode-eq">V = &lambda; &middot; f</span>
+      </button>
+    </div>
 
     <div class="grid-main">
       <!-- PANEL DE ENTRADA -->
@@ -438,12 +630,12 @@
           <span id="customTag" style="color: var(--accent); font-size: 0.76rem; text-transform: none;"></span>
         </div>
 
-        <div class="field">
+        <div class="field" id="materialField">
           <label for="materialSelect">Material <span class="label-hint">(41 materiales de tabla UT)</span></label>
           <select id="materialSelect"></select>
         </div>
 
-        <div class="field">
+        <div class="field" id="waveTypeField">
           <label>Tipo de onda</label>
           <div class="segmented">
             <button type="button" id="btnLong" class="active">Longitudinal (V<sub>L</sub>)</button>
@@ -454,7 +646,7 @@
           </div>
         </div>
 
-        <div class="field">
+        <div class="field" id="velocityField">
           <label for="velocityInput">Velocidad del material (V) <span class="label-hint">(se llena autom&aacute;ticamente)</span></label>
           <div class="input-row">
             <input type="number" id="velocityInput" step="any" min="0" />
@@ -468,7 +660,28 @@
           </div>
         </div>
 
-        <div class="field">
+        <div class="field hidden" id="wavelengthField">
+          <label for="wavelengthInput">Longitud de onda (&lambda;)</label>
+          <div class="input-row">
+            <input type="number" id="wavelengthInput" value="0.1031" step="any" min="0.000001" />
+            <select id="wavelengthUnit">
+              <option value="in" selected>pulg (in)</option>
+              <option value="mm">mm</option>
+              <option value="cm">cm</option>
+              <option value="m">m</option>
+            </select>
+          </div>
+          <div class="presets" id="wavelengthPresets">
+            <button type="button" class="preset-btn" data-val="0.05" data-unit="in">0.05 in</button>
+            <button type="button" class="preset-btn" data-val="0.1" data-unit="in">0.10 in</button>
+            <button type="button" class="preset-btn" data-val="1" data-unit="mm">1 mm</button>
+            <button type="button" class="preset-btn" data-val="2" data-unit="mm">2 mm</button>
+            <button type="button" class="preset-btn" data-val="3" data-unit="mm">3 mm</button>
+            <button type="button" class="preset-btn" data-val="5" data-unit="mm">5 mm</button>
+          </div>
+        </div>
+
+        <div class="field" id="freqField">
           <label for="freqInput">Frecuencia del transductor (f)</label>
           <div class="input-row">
             <input type="number" id="freqInput" value="2.25" step="any" min="0.0001" />
@@ -502,6 +715,10 @@
             <span class="v" id="metaZ">--</span>
           </div>
         </div>
+
+        <div class="info-note hidden" id="velocityModeNote">
+          <strong>Identificaci&oacute;n autom&aacute;tica:</strong> al calcular la velocidad del material (<strong>V = &lambda; &middot; f</strong>), la herramienta la compara contra las velocidades longitudinales (V<sub>L</sub>) y de corte (V<sub>S</sub>) de los 41 materiales de la tabla UT.
+        </div>
       </section>
 
       <!-- PANEL DE RESULTADOS -->
@@ -512,37 +729,42 @@
         </div>
 
         <div class="result-hero">
-          <div class="label">Longitud de onda (&lambda;)</div>
+          <div class="label" id="resHeroLabel">Longitud de onda (&lambda;)</div>
           <div class="result-primary-row">
             <div>
-              <span class="result-big" id="resIn">--</span>
-              <span class="result-unit">pulg (in)</span>
+              <span class="result-big" id="resPrimary1">--</span>
+              <span class="result-unit" id="resPrimaryUnit1">pulg (in)</span>
             </div>
             <div style="color: var(--muted); font-size: 1.25rem;">&equiv;</div>
             <div>
-              <span class="result-big" id="resMm">--</span>
-              <span class="result-unit">mm</span>
+              <span class="result-big" id="resPrimary2">--</span>
+              <span class="result-unit" id="resPrimaryUnit2">mm</span>
             </div>
           </div>
         </div>
 
         <div class="result-grid">
-          <div class="result-box">
-            <div class="k">En cent&iacute;metros (cm)</div>
-            <div class="v" id="resCm">--</div>
+          <div class="result-box" id="box1">
+            <div class="k" id="box1Label">En cent&iacute;metros (cm)</div>
+            <div class="v" id="box1Val">--</div>
           </div>
-          <div class="result-box">
-            <div class="k">En metros (m)</div>
-            <div class="v" id="resM">--</div>
+          <div class="result-box" id="box2">
+            <div class="k" id="box2Label">En metros (m)</div>
+            <div class="v" id="box2Val">--</div>
           </div>
-          <div class="result-box sensitivity">
-            <div class="k">Sensibilidad te&oacute;rica (&lambda; / 2) en pulg</div>
-            <div class="v" id="resHalfIn">--</div>
+          <div class="result-box sensitivity" id="box3">
+            <div class="k" id="box3Label">Sensibilidad te&oacute;rica (&lambda; / 2) en pulg</div>
+            <div class="v" id="box3Val">--</div>
           </div>
-          <div class="result-box sensitivity">
-            <div class="k">Sensibilidad te&oacute;rica (&lambda; / 2) en mm</div>
-            <div class="v" id="resHalfMm">--</div>
+          <div class="result-box sensitivity" id="box4">
+            <div class="k" id="box4Label">Sensibilidad te&oacute;rica (&lambda; / 2) en mm</div>
+            <div class="v" id="box4Val">--</div>
           </div>
+        </div>
+
+        <div class="match-box hidden" id="matchBox">
+          <div class="match-title">Materiales m&aacute;s cercanos en la tabla UT</div>
+          <div class="match-list" id="matchList"></div>
         </div>
 
         <div class="steps-box" id="stepsBox"></div>
@@ -560,7 +782,7 @@
     <!-- TABLA DE REFERENCIA -->
     <section class="card">
       <div class="table-controls">
-        <div class="card-title" style="margin-bottom: 0;">Tabla de Propiedades Ac&uacute;sticas (haz clic en una fila para seleccionarla)</div>
+        <div class="card-title" id="tableTitle" style="margin-bottom: 0;">Tabla de Propiedades Ac&uacute;sticas (haz clic en una fila para seleccionarla)</div>
         <input type="text" id="tableSearch" placeholder="Buscar material (ej. Acero, Titanio, Aluminio)..." />
       </div>
       <div class="table-wrap">
@@ -626,20 +848,41 @@
       { name: "Zirconio", vl_in: 0.183, vl_cm: 0.465, vs_in: 0.089, vs_cm: 0.225, z: 3.01 }
     ];
 
+    const STANDARD_TRANSDUCERS_MHZ = [0.5, 1, 2.25, 4, 5, 7.5, 10, 15, 20];
+
     const state = {
+      calcMode: "wavelength", // 'wavelength' | 'frequency' | 'velocity'
       materialIndex: 1, // Acero 1020
       waveMode: "longitudinal", // 'longitudinal' | 'shear'
       velocityUnit: "in_us",
-      customVelocity: false
+      customVelocity: false,
+      closestMaterialIndex: null,
+      lastResult: {
+        lambdaM: null,
+        freqHz: null,
+        vMs: null
+      }
     };
 
     const el = {
+      formulaBadge: document.getElementById("formulaBadge"),
+      modeSwitcher: document.getElementById("modeSwitcher"),
+      materialField: document.getElementById("materialField"),
+      waveTypeField: document.getElementById("waveTypeField"),
+      velocityField: document.getElementById("velocityField"),
+      wavelengthField: document.getElementById("wavelengthField"),
+      freqField: document.getElementById("freqField"),
+      materialMeta: document.getElementById("materialMeta"),
+      velocityModeNote: document.getElementById("velocityModeNote"),
       materialSelect: document.getElementById("materialSelect"),
       btnLong: document.getElementById("btnLong"),
       btnShear: document.getElementById("btnShear"),
       shearAlert: document.getElementById("shearAlert"),
       velocityInput: document.getElementById("velocityInput"),
       velocityUnit: document.getElementById("velocityUnit"),
+      wavelengthInput: document.getElementById("wavelengthInput"),
+      wavelengthUnit: document.getElementById("wavelengthUnit"),
+      wavelengthPresets: document.getElementById("wavelengthPresets"),
       freqInput: document.getElementById("freqInput"),
       freqUnit: document.getElementById("freqUnit"),
       freqPresets: document.getElementById("freqPresets"),
@@ -648,15 +891,29 @@
       metaVS: document.getElementById("metaVS"),
       metaZ: document.getElementById("metaZ"),
       modeSummary: document.getElementById("modeSummary"),
-      resIn: document.getElementById("resIn"),
-      resMm: document.getElementById("resMm"),
-      resCm: document.getElementById("resCm"),
-      resM: document.getElementById("resM"),
-      resHalfIn: document.getElementById("resHalfIn"),
-      resHalfMm: document.getElementById("resHalfMm"),
+      resHeroLabel: document.getElementById("resHeroLabel"),
+      resPrimary1: document.getElementById("resPrimary1"),
+      resPrimaryUnit1: document.getElementById("resPrimaryUnit1"),
+      resPrimary2: document.getElementById("resPrimary2"),
+      resPrimaryUnit2: document.getElementById("resPrimaryUnit2"),
+      box1: document.getElementById("box1"),
+      box2: document.getElementById("box2"),
+      box3: document.getElementById("box3"),
+      box4: document.getElementById("box4"),
+      box1Label: document.getElementById("box1Label"),
+      box1Val: document.getElementById("box1Val"),
+      box2Label: document.getElementById("box2Label"),
+      box2Val: document.getElementById("box2Val"),
+      box3Label: document.getElementById("box3Label"),
+      box3Val: document.getElementById("box3Val"),
+      box4Label: document.getElementById("box4Label"),
+      box4Val: document.getElementById("box4Val"),
+      matchBox: document.getElementById("matchBox"),
+      matchList: document.getElementById("matchList"),
       stepsBox: document.getElementById("stepsBox"),
       waveCanvas: document.getElementById("waveCanvas"),
       waveScaleLabel: document.getElementById("waveScaleLabel"),
+      tableTitle: document.getElementById("tableTitle"),
       tableSearch: document.getElementById("tableSearch"),
       tableBody: document.getElementById("materialsTableBody")
     };
@@ -693,7 +950,7 @@
     function applyMaterialVelocity() {
       if (el.materialSelect.value === "custom") {
         state.customVelocity = true;
-        el.customTag.textContent = "Velocidad manual";
+        el.customTag.textContent = state.calcMode === "velocity" ? "" : "Velocidad manual";
         el.btnShear.disabled = false;
         el.shearAlert.classList.remove("show");
         el.metaVL.textContent = "Manual";
@@ -752,6 +1009,35 @@
       }
     }
 
+    function hzToFreqUnit(hz, unit) {
+      switch (unit) {
+        case "MHz": return hz / 1e6;
+        case "kHz": return hz / 1e3;
+        case "Hz":  return hz;
+        default:    return hz;
+      }
+    }
+
+    function wavelengthToMeters(val, unit) {
+      switch (unit) {
+        case "in": return val * 0.0254;
+        case "mm": return val / 1000;
+        case "cm": return val / 100;
+        case "m":  return val;
+        default:   return 0;
+      }
+    }
+
+    function metersToWavelengthUnit(m, unit) {
+      switch (unit) {
+        case "in": return m / 0.0254;
+        case "mm": return m * 1000;
+        case "cm": return m * 100;
+        case "m":  return m;
+        default:   return m;
+      }
+    }
+
     function unitLabel(u) {
       return {
         in_us: "pulg/µseg",
@@ -762,6 +1048,15 @@
       }[u] || u;
     }
 
+    function wavelengthUnitLabel(u) {
+      return {
+        in: "pulg",
+        mm: "mm",
+        cm: "cm",
+        m: "m"
+      }[u] || u;
+    }
+
     function fmt(num, decimals = 4) {
       if (!isFinite(num) || isNaN(num)) return "--";
       if (Math.abs(num) >= 1000) return num.toLocaleString("es-MX", { maximumFractionDigits: 2 });
@@ -769,55 +1064,312 @@
       return Number(num.toFixed(decimals)).toString();
     }
 
-    function calculate() {
-      const vRaw = parseFloat(el.velocityInput.value);
-      const fRaw = parseFloat(el.freqInput.value);
-      const vUnit = el.velocityUnit.value;
-      const fUnit = el.freqUnit.value;
+    function findClosestTransducer(fMhz) {
+      if (!isFinite(fMhz) || fMhz <= 0) return null;
+      let best = STANDARD_TRANSDUCERS_MHZ[0];
+      let bestDist = Infinity;
+      for (const std of STANDARD_TRANSDUCERS_MHZ) {
+        const dist = Math.abs(Math.log(fMhz / std));
+        if (dist < bestDist) {
+          bestDist = dist;
+          best = std;
+        }
+      }
+      return best;
+    }
 
+    function findClosestMaterials(vCmUs, count = 3) {
+      if (!isFinite(vCmUs) || vCmUs <= 0) return [];
+      const candidates = [];
+      MATERIALS.forEach((m, index) => {
+        if (m.vl_cm != null) {
+          candidates.push({
+            index,
+            name: m.name,
+            waveType: "VL",
+            vIn: m.vl_in,
+            vCm: m.vl_cm,
+            diffPct: (Math.abs(vCmUs - m.vl_cm) / m.vl_cm) * 100
+          });
+        }
+        if (m.vs_cm != null) {
+          candidates.push({
+            index,
+            name: m.name,
+            waveType: "VS",
+            vIn: m.vs_in,
+            vCm: m.vs_cm,
+            diffPct: (Math.abs(vCmUs - m.vs_cm) / m.vs_cm) * 100
+          });
+        }
+      });
+      candidates.sort((a, b) => a.diffPct - b.diffPct);
+      return candidates.slice(0, count);
+    }
+
+    function setCalcMode(mode, options = {}) {
+      const prevMode = state.calcMode;
+      if (prevMode === mode && !options.force) return;
+
+      // Sync the just-calculated output into the corresponding input when switching modes
+      if (!options.skipSync) {
+        if (prevMode === "wavelength" && state.lastResult.lambdaM && state.lastResult.lambdaM > 0) {
+          const synced = metersToWavelengthUnit(state.lastResult.lambdaM, el.wavelengthUnit.value);
+          el.wavelengthInput.value = Number(synced.toFixed(4));
+          updateWavelengthPresetHighlight();
+        } else if (prevMode === "frequency" && state.lastResult.freqHz && state.lastResult.freqHz > 0) {
+          const synced = hzToFreqUnit(state.lastResult.freqHz, el.freqUnit.value);
+          el.freqInput.value = Number(synced.toFixed(4));
+          updatePresetHighlight();
+        }
+      }
+
+      state.calcMode = mode;
+
+      // Update mode buttons
+      el.modeSwitcher.querySelectorAll(".mode-btn").forEach((btn) => {
+        const isActive = btn.dataset.mode === mode;
+        btn.classList.toggle("active", isActive);
+        btn.setAttribute("aria-selected", String(isActive));
+      });
+
+      // Update header formula badge
+      if (mode === "wavelength") el.formulaBadge.innerHTML = "&lambda; = V / f";
+      else if (mode === "frequency") el.formulaBadge.innerHTML = "f = V / &lambda;";
+      else el.formulaBadge.innerHTML = "V = &lambda; &middot; f";
+
+      // Toggle input fields
+      const usesMaterialVelocity = mode === "wavelength" || mode === "frequency";
+      el.materialField.classList.toggle("hidden", !usesMaterialVelocity);
+      el.waveTypeField.classList.toggle("hidden", !usesMaterialVelocity);
+      el.velocityField.classList.toggle("hidden", !usesMaterialVelocity);
+      el.materialMeta.classList.toggle("hidden", !usesMaterialVelocity);
+      el.velocityModeNote.classList.toggle("hidden", mode !== "velocity");
+
+      el.wavelengthField.classList.toggle("hidden", mode === "wavelength");
+      el.freqField.classList.toggle("hidden", mode === "frequency");
+
+      // Custom tag visibility
+      if (mode === "velocity") {
+        el.customTag.textContent = "Cálculo directo";
+      } else {
+        el.customTag.textContent = state.customVelocity ? "Velocidad manual" : "";
+      }
+
+      // Result card layout configuration
+      el.matchBox.classList.toggle("hidden", mode !== "velocity");
+
+      if (mode === "wavelength") {
+        el.resHeroLabel.innerHTML = "Longitud de onda (&lambda;)";
+        el.resPrimaryUnit1.textContent = "pulg (in)";
+        el.resPrimaryUnit2.textContent = "mm";
+        el.box1Label.textContent = "En centímetros (cm)";
+        el.box2Label.textContent = "En metros (m)";
+        el.box3Label.innerHTML = "Sensibilidad te&oacute;rica (&lambda; / 2) en pulg";
+        el.box4Label.innerHTML = "Sensibilidad te&oacute;rica (&lambda; / 2) en mm";
+        el.box3.classList.add("sensitivity");
+        el.box4.classList.add("sensitivity");
+        el.tableTitle.textContent = "Tabla de Propiedades Acústicas (haz clic en una fila para seleccionarla)";
+      } else if (mode === "frequency") {
+        el.resHeroLabel.textContent = "Frecuencia requerida (f)";
+        el.resPrimaryUnit1.textContent = "MHz";
+        el.resPrimaryUnit2.textContent = "kHz";
+        el.box1Label.textContent = "En Hertz (Hz)";
+        el.box2Label.textContent = "Periodo de la onda (T = 1/f)";
+        el.box3Label.innerHTML = "Sensibilidad te&oacute;rica (&lambda; / 2)";
+        el.box4Label.textContent = "Transductor estándar más cercano";
+        el.box3.classList.add("sensitivity");
+        el.box4.classList.add("sensitivity");
+        el.tableTitle.textContent = "Tabla de Propiedades Acústicas (haz clic en una fila para seleccionarla)";
+      } else {
+        el.resHeroLabel.textContent = "Velocidad del material (V)";
+        el.resPrimaryUnit1.innerHTML = "pulg/&micro;seg";
+        el.resPrimaryUnit2.innerHTML = "cm/&micro;seg";
+        el.box1Label.innerHTML = "En mm/&micro;seg";
+        el.box2Label.textContent = "En metros/segundo (m/s)";
+        el.box3Label.textContent = "En pulgadas/segundo (pulg/s)";
+        el.box4Label.innerHTML = "Sensibilidad te&oacute;rica (&lambda; / 2)";
+        el.box3.classList.remove("sensitivity");
+        el.box4.classList.add("sensitivity");
+        el.tableTitle.innerHTML = "Tabla de Propiedades Ac&uacute;sticas (referencia &middot; haz clic en una fila para usarla en &lambda;)";
+      }
+
+      updatePresetHighlight();
+      updateWavelengthPresetHighlight();
+      calculate();
+    }
+
+    function clearResults(message) {
+      el.resPrimary1.textContent = "--";
+      el.resPrimary2.textContent = "--";
+      el.box1Val.textContent = "--";
+      el.box2Val.textContent = "--";
+      el.box3Val.textContent = "--";
+      el.box4Val.textContent = "--";
+      el.matchList.innerHTML = "";
+      state.closestMaterialIndex = null;
+      highlightTableRow();
+      el.stepsBox.innerHTML = message;
+      drawWave(null);
+    }
+
+    function calculate() {
       const modeText = state.waveMode === "longitudinal" ? "Onda Longitudinal" : "Onda de Corte";
       const matName = el.materialSelect.value === "custom" ? "Personalizado" : MATERIALS[state.materialIndex].name;
-      el.modeSummary.textContent = `${matName} · ${modeText}`;
 
-      if (!isFinite(vRaw) || vRaw <= 0 || !isFinite(fRaw) || fRaw <= 0) {
-        el.resIn.textContent = "--";
-        el.resMm.textContent = "--";
-        el.resCm.textContent = "--";
-        el.resM.textContent = "--";
-        el.resHalfIn.textContent = "--";
-        el.resHalfMm.textContent = "--";
-        el.stepsBox.innerHTML = "Ingresa una velocidad y frecuencia válidas mayores que cero.";
-        drawWave(null);
+      if (state.calcMode === "wavelength") {
+        el.modeSummary.textContent = `${matName} · ${modeText}`;
+        const vRaw = parseFloat(el.velocityInput.value);
+        const fRaw = parseFloat(el.freqInput.value);
+        const vUnit = el.velocityUnit.value;
+        const fUnit = el.freqUnit.value;
+
+        if (!isFinite(vRaw) || vRaw <= 0 || !isFinite(fRaw) || fRaw <= 0) {
+          state.lastResult.lambdaM = null;
+          clearResults("Ingresa una velocidad y frecuencia válidas mayores que cero.");
+          return;
+        }
+
+        const vMs = velocityToMetersPerSec(vRaw, vUnit);
+        const fHz = freqToHz(fRaw, fUnit);
+        const fMhz = fHz / 1e6;
+
+        const lambdaM = vMs / fHz;
+        const lambdaCm = lambdaM * 100;
+        const lambdaMm = lambdaM * 1000;
+        const lambdaIn = lambdaM / 0.0254;
+        state.lastResult.lambdaM = lambdaM;
+
+        el.resPrimary1.textContent = fmt(lambdaIn, 4);
+        el.resPrimary2.textContent = fmt(lambdaMm, 3);
+        el.box1Val.textContent = `${fmt(lambdaCm, 4)} cm`;
+        el.box2Val.textContent = `${fmt(lambdaM, 6)} m`;
+        el.box3Val.textContent = `${fmt(lambdaIn / 2, 4)} pulg`;
+        el.box4Val.textContent = `${fmt(lambdaMm / 2, 3)} mm`;
+
+        const vInUs = vMs / (0.0254 * 1e6);
+        const vCmUs = vMs / 1e4;
+
+        el.stepsBox.innerHTML = `
+          <div><strong>Fórmula:</strong> &lambda; = V / f</div>
+          <div><strong>Entrada:</strong> V = ${fmt(vRaw, 5)} ${unitLabel(vUnit)} &nbsp;|&nbsp; f = ${fmt(fRaw, 4)} ${fUnit} (${fmt(fMhz, 4)} MHz)</div>
+          <div><strong>En sistema inglés:</strong> &lambda; = ${fmt(vInUs, 4)} pulg/&micro;seg &divide; ${fmt(fMhz, 4)} MHz = <strong>${fmt(lambdaIn, 4)} pulg</strong></div>
+          <div><strong>En sistema métrico:</strong> &lambda; = ${fmt(vCmUs, 4)} cm/&micro;seg &divide; ${fmt(fMhz, 4)} MHz = ${fmt(lambdaCm, 4)} cm = <strong>${fmt(lambdaMm, 3)} mm</strong></div>
+        `;
+
+        highlightTableRow();
+        drawWave(lambdaMm);
         return;
       }
 
-      const vMs = velocityToMetersPerSec(vRaw, vUnit);
+      if (state.calcMode === "frequency") {
+        el.modeSummary.textContent = `${matName} · ${modeText}`;
+        const vRaw = parseFloat(el.velocityInput.value);
+        const lRaw = parseFloat(el.wavelengthInput.value);
+        const vUnit = el.velocityUnit.value;
+        const lUnit = el.wavelengthUnit.value;
+
+        if (!isFinite(vRaw) || vRaw <= 0 || !isFinite(lRaw) || lRaw <= 0) {
+          state.lastResult.freqHz = null;
+          clearResults("Ingresa una velocidad y longitud de onda válidas mayores que cero.");
+          return;
+        }
+
+        const vMs = velocityToMetersPerSec(vRaw, vUnit);
+        const lambdaM = wavelengthToMeters(lRaw, lUnit);
+        const lambdaIn = lambdaM / 0.0254;
+        const lambdaCm = lambdaM * 100;
+        const lambdaMm = lambdaM * 1000;
+
+        const fHz = vMs / lambdaM;
+        const fKhz = fHz / 1e3;
+        const fMhz = fHz / 1e6;
+        const periodUs = 1e6 / fHz;
+        const suggestedMhz = findClosestTransducer(fMhz);
+        state.lastResult.freqHz = fHz;
+
+        el.resPrimary1.textContent = fmt(fMhz, 4);
+        el.resPrimary2.textContent = fmt(fKhz, 2);
+        el.box1Val.textContent = `${fmt(fHz, 1)} Hz`;
+        el.box2Val.textContent = `${fmt(periodUs, 4)} µseg`;
+        el.box3Val.textContent = `${fmt(lambdaIn / 2, 4)} pulg · ${fmt(lambdaMm / 2, 3)} mm`;
+        el.box4Val.textContent = suggestedMhz !== null ? `${suggestedMhz} MHz` : "--";
+
+        const vInUs = vMs / (0.0254 * 1e6);
+        const vCmUs = vMs / 1e4;
+
+        el.stepsBox.innerHTML = `
+          <div><strong>Fórmula:</strong> f = V / &lambda;</div>
+          <div><strong>Entrada:</strong> V = ${fmt(vRaw, 5)} ${unitLabel(vUnit)} &nbsp;|&nbsp; &lambda; = ${fmt(lRaw, 4)} ${wavelengthUnitLabel(lUnit)} (${fmt(lambdaMm, 3)} mm)</div>
+          <div><strong>En sistema inglés:</strong> f = ${fmt(vInUs, 4)} pulg/&micro;seg &divide; ${fmt(lambdaIn, 4)} pulg = <strong>${fmt(fMhz, 4)} MHz</strong></div>
+          <div><strong>En sistema métrico:</strong> f = ${fmt(vCmUs, 4)} cm/&micro;seg &divide; ${fmt(lambdaCm, 4)} cm = <strong>${fmt(fMhz, 4)} MHz</strong> (${fmt(fKhz, 2)} kHz)</div>
+        `;
+
+        highlightTableRow();
+        drawWave(lambdaMm);
+        return;
+      }
+
+      // state.calcMode === "velocity"
+      el.modeSummary.textContent = "Cálculo de Velocidad (V = λ · f)";
+      const lRaw = parseFloat(el.wavelengthInput.value);
+      const fRaw = parseFloat(el.freqInput.value);
+      const lUnit = el.wavelengthUnit.value;
+      const fUnit = el.freqUnit.value;
+
+      if (!isFinite(lRaw) || lRaw <= 0 || !isFinite(fRaw) || fRaw <= 0) {
+        state.lastResult.vMs = null;
+        clearResults("Ingresa una longitud de onda y frecuencia válidas mayores que cero.");
+        return;
+      }
+
+      const lambdaM = wavelengthToMeters(lRaw, lUnit);
+      const lambdaIn = lambdaM / 0.0254;
+      const lambdaCm = lambdaM * 100;
+      const lambdaMm = lambdaM * 1000;
       const fHz = freqToHz(fRaw, fUnit);
       const fMhz = fHz / 1e6;
 
-      // Wavelength in meters, then converted consistently (1 in = 0.0254 m)
-      const lambdaM = vMs / fHz;
-      const lambdaCm = lambdaM * 100;
-      const lambdaMm = lambdaM * 1000;
-      const lambdaIn = lambdaM / 0.0254;
-
-      el.resIn.textContent = fmt(lambdaIn, 4);
-      el.resMm.textContent = fmt(lambdaMm, 3);
-      el.resCm.textContent = fmt(lambdaCm, 4);
-      el.resM.textContent = fmt(lambdaM, 6);
-      el.resHalfIn.textContent = `${fmt(lambdaIn / 2, 4)} pulg`;
-      el.resHalfMm.textContent = `${fmt(lambdaMm / 2, 3)} mm`;
-
+      const vMs = lambdaM * fHz;
       const vInUs = vMs / (0.0254 * 1e6);
       const vCmUs = vMs / 1e4;
+      const vMmUs = vMs / 1e3;
+      const vInS = vMs / 0.0254;
+      state.lastResult.vMs = vMs;
+
+      el.resPrimary1.textContent = fmt(vInUs, 4);
+      el.resPrimary2.textContent = fmt(vCmUs, 4);
+      el.box1Val.textContent = `${fmt(vMmUs, 3)} mm/µseg`;
+      el.box2Val.textContent = `${fmt(vMs, 1)} m/s`;
+      el.box3Val.textContent = `${fmt(vInS, 1)} pulg/s`;
+      el.box4Val.textContent = `${fmt(lambdaIn / 2, 4)} pulg · ${fmt(lambdaMm / 2, 3)} mm`;
+
+      const matches = findClosestMaterials(vCmUs, 3);
+      state.closestMaterialIndex = matches.length > 0 ? matches[0].index : null;
+
+      el.matchList.innerHTML = matches.map((m) => {
+        const badgeClass = m.diffPct <= 3 ? "close" : (m.diffPct <= 10 ? "near" : "far");
+        const waveLabel = m.waveType === "VL" ? "V<sub>L</sub>" : "V<sub>S</sub>";
+        const diffLabel = m.diffPct < 0.05 ? "Coincidencia exacta" : `Δ ${fmt(m.diffPct, 2)}%`;
+        return `
+          <div class="match-item">
+            <div class="match-item-main">
+              <span class="match-item-name">${m.name}</span>
+              <span class="match-item-val">(${waveLabel}: ${m.vIn} pulg/&micro;s &middot; ${m.vCm} cm/&micro;s)</span>
+            </div>
+            <span class="match-badge ${badgeClass}">${diffLabel}</span>
+          </div>
+        `;
+      }).join("");
 
       el.stepsBox.innerHTML = `
-        <div><strong>Fórmula:</strong> &lambda; = V / f</div>
-        <div><strong>Entrada:</strong> V = ${fmt(vRaw, 5)} ${unitLabel(vUnit)} &nbsp;|&nbsp; f = ${fmt(fRaw, 4)} ${fUnit} (${fmt(fMhz, 4)} MHz)</div>
-        <div><strong>En sistema inglés:</strong> &lambda; = ${fmt(vInUs, 4)} pulg/&micro;seg &divide; ${fmt(fMhz, 4)} MHz = <strong>${fmt(lambdaIn, 4)} pulg</strong></div>
-        <div><strong>En sistema métrico:</strong> &lambda; = ${fmt(vCmUs, 4)} cm/&micro;seg &divide; ${fmt(fMhz, 4)} MHz = ${fmt(lambdaCm, 4)} cm = <strong>${fmt(lambdaMm, 3)} mm</strong></div>
+        <div><strong>Fórmula:</strong> V = &lambda; &times; f</div>
+        <div><strong>Entrada:</strong> &lambda; = ${fmt(lRaw, 4)} ${wavelengthUnitLabel(lUnit)} (${fmt(lambdaMm, 3)} mm) &nbsp;|&nbsp; f = ${fmt(fRaw, 4)} ${fUnit} (${fmt(fMhz, 4)} MHz)</div>
+        <div><strong>En sistema inglés:</strong> V = ${fmt(lambdaIn, 4)} pulg &times; ${fmt(fMhz, 4)} MHz = <strong>${fmt(vInUs, 4)} pulg/&micro;seg</strong></div>
+        <div><strong>En sistema métrico:</strong> V = ${fmt(lambdaCm, 4)} cm &times; ${fmt(fMhz, 4)} MHz = <strong>${fmt(vCmUs, 4)} cm/&micro;seg</strong> (${fmt(vMs, 1)} m/s)</div>
       `;
 
+      highlightTableRow();
       drawWave(lambdaMm);
     }
 
@@ -906,6 +1458,13 @@
       }
     }
 
+    function isRowSelected(idx) {
+      if (state.calcMode === "velocity") {
+        return state.closestMaterialIndex === idx;
+      }
+      return !state.customVelocity && idx === state.materialIndex;
+    }
+
     function renderTable(filter = "") {
       const q = filter.trim().toLowerCase();
       el.tableBody.innerHTML = "";
@@ -913,7 +1472,7 @@
         if (q && !m.name.toLowerCase().includes(q)) return;
         const tr = document.createElement("tr");
         tr.dataset.index = String(idx);
-        if (!state.customVelocity && idx === state.materialIndex) {
+        if (isRowSelected(idx)) {
           tr.classList.add("selected");
         }
         tr.innerHTML = `
@@ -927,6 +1486,9 @@
         tr.addEventListener("click", () => {
           state.materialIndex = idx;
           el.materialSelect.value = String(idx);
+          if (state.calcMode === "velocity") {
+            setCalcMode("wavelength", { skipSync: true });
+          }
           applyMaterialVelocity();
         });
         el.tableBody.appendChild(tr);
@@ -937,11 +1499,17 @@
       const rows = el.tableBody.querySelectorAll("tr");
       rows.forEach((row) => {
         const idx = Number(row.dataset.index);
-        row.classList.toggle("selected", !state.customVelocity && idx === state.materialIndex);
+        row.classList.toggle("selected", isRowSelected(idx));
       });
     }
 
     // Event Listeners
+    el.modeSwitcher.addEventListener("click", (e) => {
+      const btn = e.target.closest(".mode-btn");
+      if (!btn) return;
+      setCalcMode(btn.dataset.mode);
+    });
+
     el.materialSelect.addEventListener("change", () => {
       if (el.materialSelect.value !== "custom") {
         state.materialIndex = Number(el.materialSelect.value);
@@ -999,6 +1567,33 @@
       calculate();
     });
 
+    el.wavelengthInput.addEventListener("input", () => {
+      updateWavelengthPresetHighlight();
+      calculate();
+    });
+
+    el.wavelengthUnit.addEventListener("change", () => {
+      updateWavelengthPresetHighlight();
+      calculate();
+    });
+
+    el.wavelengthPresets.addEventListener("click", (e) => {
+      const btn = e.target.closest(".preset-btn");
+      if (!btn) return;
+      el.wavelengthUnit.value = btn.dataset.unit;
+      el.wavelengthInput.value = btn.dataset.val;
+      updateWavelengthPresetHighlight();
+      calculate();
+    });
+
+    function updateWavelengthPresetHighlight() {
+      const curM = wavelengthToMeters(parseFloat(el.wavelengthInput.value), el.wavelengthUnit.value);
+      el.wavelengthPresets.querySelectorAll(".preset-btn").forEach((btn) => {
+        const targetM = wavelengthToMeters(parseFloat(btn.dataset.val), btn.dataset.unit);
+        btn.classList.toggle("active", isFinite(curM) && Math.abs(curM - targetM) < 1e-6);
+      });
+    }
+
     el.freqInput.addEventListener("input", () => {
       updatePresetHighlight();
       calculate();
@@ -1038,6 +1633,7 @@
     populateSelect();
     renderTable();
     applyMaterialVelocity();
+    setCalcMode("wavelength", { force: true, skipSync: true });
   </script>
 </body>
 </html>
