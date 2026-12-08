@@ -163,6 +163,68 @@
 
     .info-note strong { color: var(--accent); }
 
+    .card-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .clear-btn {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+      text-transform: none;
+      letter-spacing: 0;
+      transition: all 0.15s;
+    }
+
+    .clear-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .optional-picker {
+      margin-top: 14px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 12px;
+    }
+
+    .optional-picker summary {
+      cursor: pointer;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--muted);
+      user-select: none;
+    }
+
+    .optional-picker summary:hover {
+      color: var(--accent);
+    }
+
+    .optional-picker[open] summary {
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+
+    .optional-picker-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: center;
+    }
+
+    @media (max-width: 520px) {
+      .optional-picker-row { grid-template-columns: 1fr; }
+    }
+
     .match-box {
       background: var(--surface-alt);
       border: 1px solid var(--border);
@@ -626,8 +688,11 @@
       <!-- PANEL DE ENTRADA -->
       <section class="card">
         <div class="card-title">
-          <span>Par&aacute;metros de entrada</span>
-          <span id="customTag" style="color: var(--accent); font-size: 0.76rem; text-transform: none;"></span>
+          <span id="inputPanelTitle">Par&aacute;metros de entrada</span>
+          <div class="card-actions">
+            <span id="customTag" style="color: var(--accent); font-size: 0.76rem; text-transform: none;"></span>
+            <button type="button" id="btnClear" class="clear-btn hidden" title="Limpiar campos">Limpiar</button>
+          </div>
         </div>
 
         <div class="field" id="materialField">
@@ -647,9 +712,9 @@
         </div>
 
         <div class="field" id="velocityField">
-          <label for="velocityInput">Velocidad del material (V) <span class="label-hint">(se llena autom&aacute;ticamente)</span></label>
+          <label for="velocityInput">Velocidad del material (V) <span class="label-hint" id="velocityHint">(se llena autom&aacute;ticamente)</span></label>
           <div class="input-row">
-            <input type="number" id="velocityInput" step="any" min="0" />
+            <input type="number" id="velocityInput" step="any" min="0" placeholder="Ej. 0.232" />
             <select id="velocityUnit">
               <option value="in_us" selected>pulg/&micro;seg</option>
               <option value="cm_us">cm/&micro;seg</option>
@@ -663,7 +728,7 @@
         <div class="field hidden" id="wavelengthField">
           <label for="wavelengthInput">Longitud de onda (&lambda;)</label>
           <div class="input-row">
-            <input type="number" id="wavelengthInput" value="0.1031" step="any" min="0.000001" />
+            <input type="number" id="wavelengthInput" value="0.1031" step="any" min="0.000001" placeholder="Ej. 0.1031" />
             <select id="wavelengthUnit">
               <option value="in" selected>pulg (in)</option>
               <option value="mm">mm</option>
@@ -681,10 +746,21 @@
           </div>
         </div>
 
+        <details class="optional-picker hidden" id="freqModeHelper">
+          <summary>Opcional: cargar velocidad desde un material de la tabla</summary>
+          <div class="optional-picker-row">
+            <select id="freqMaterialSelect"></select>
+            <div class="segmented" style="min-width: 145px;">
+              <button type="button" id="btnFreqLong" class="active">V<sub>L</sub></button>
+              <button type="button" id="btnFreqShear">V<sub>S</sub></button>
+            </div>
+          </div>
+        </details>
+
         <div class="field" id="freqField">
           <label for="freqInput">Frecuencia del transductor (f)</label>
           <div class="input-row">
-            <input type="number" id="freqInput" value="2.25" step="any" min="0.0001" />
+            <input type="number" id="freqInput" value="2.25" step="any" min="0.0001" placeholder="Ej. 2.25" />
             <select id="freqUnit">
               <option value="MHz" selected>MHz</option>
               <option value="kHz">kHz</option>
@@ -857,6 +933,26 @@
       velocityUnit: "in_us",
       customVelocity: false,
       closestMaterialIndex: null,
+      wavelengthMode: {
+        velocity: "0.232",
+        velocityUnit: "in_us",
+        freq: "2.25",
+        freqUnit: "MHz"
+      },
+      frequencyMode: {
+        velocity: "",
+        velocityUnit: "in_us",
+        wavelength: "",
+        wavelengthUnit: "in",
+        materialIndex: null,
+        waveMode: "longitudinal"
+      },
+      velocityMode: {
+        wavelength: "0.1031",
+        wavelengthUnit: "in",
+        freq: "2.25",
+        freqUnit: "MHz"
+      },
       lastResult: {
         lambdaM: null,
         freqHz: null,
@@ -867,10 +963,17 @@
     const el = {
       formulaBadge: document.getElementById("formulaBadge"),
       modeSwitcher: document.getElementById("modeSwitcher"),
+      inputPanelTitle: document.getElementById("inputPanelTitle"),
+      btnClear: document.getElementById("btnClear"),
       materialField: document.getElementById("materialField"),
       waveTypeField: document.getElementById("waveTypeField"),
       velocityField: document.getElementById("velocityField"),
+      velocityHint: document.getElementById("velocityHint"),
       wavelengthField: document.getElementById("wavelengthField"),
+      freqModeHelper: document.getElementById("freqModeHelper"),
+      freqMaterialSelect: document.getElementById("freqMaterialSelect"),
+      btnFreqLong: document.getElementById("btnFreqLong"),
+      btnFreqShear: document.getElementById("btnFreqShear"),
       freqField: document.getElementById("freqField"),
       materialMeta: document.getElementById("materialMeta"),
       velocityModeNote: document.getElementById("velocityModeNote"),
@@ -920,17 +1023,30 @@
 
     function populateSelect() {
       el.materialSelect.innerHTML = "";
+      el.freqMaterialSelect.innerHTML = "";
+
+      const noneOpt = document.createElement("option");
+      noneOpt.value = "";
+      noneOpt.textContent = "— Seleccionar material (opcional) —";
+      el.freqMaterialSelect.appendChild(noneOpt);
+
       MATERIALS.forEach((m, idx) => {
         const opt = document.createElement("option");
         opt.value = String(idx);
         opt.textContent = m.name;
         el.materialSelect.appendChild(opt);
+
+        const opt2 = document.createElement("option");
+        opt2.value = String(idx);
+        opt2.textContent = m.name;
+        el.freqMaterialSelect.appendChild(opt2);
       });
       const customOpt = document.createElement("option");
       customOpt.value = "custom";
       customOpt.textContent = "— Personalizado (velocidad manual) —";
       el.materialSelect.appendChild(customOpt);
       el.materialSelect.value = String(state.materialIndex);
+      el.freqMaterialSelect.value = "";
     }
 
     function getMaterialVelocityInUnit(mat, mode, unit) {
@@ -979,6 +1095,8 @@
       const val = getMaterialVelocityInUnit(mat, state.waveMode, state.velocityUnit);
       if (val !== null) {
         el.velocityInput.value = val;
+        state.wavelengthMode.velocity = String(val);
+        state.wavelengthMode.velocityUnit = state.velocityUnit;
       }
 
       el.metaVL.textContent = `${mat.vl_in} pulg/µs · ${mat.vl_cm} cm/µs`;
@@ -1107,21 +1225,63 @@
       return candidates.slice(0, count);
     }
 
+    function saveCurrentModeInputs() {
+      if (state.calcMode === "wavelength") {
+        state.wavelengthMode.velocity = el.velocityInput.value;
+        state.wavelengthMode.velocityUnit = el.velocityUnit.value;
+        state.wavelengthMode.freq = el.freqInput.value;
+        state.wavelengthMode.freqUnit = el.freqUnit.value;
+      } else if (state.calcMode === "frequency") {
+        state.frequencyMode.velocity = el.velocityInput.value;
+        state.frequencyMode.velocityUnit = el.velocityUnit.value;
+        state.frequencyMode.wavelength = el.wavelengthInput.value;
+        state.frequencyMode.wavelengthUnit = el.wavelengthUnit.value;
+      } else if (state.calcMode === "velocity") {
+        state.velocityMode.wavelength = el.wavelengthInput.value;
+        state.velocityMode.wavelengthUnit = el.wavelengthUnit.value;
+        state.velocityMode.freq = el.freqInput.value;
+        state.velocityMode.freqUnit = el.freqUnit.value;
+      }
+    }
+
+    function applyFreqHelperMaterial(idx) {
+      if (idx === null || idx === "" || isNaN(Number(idx))) {
+        state.frequencyMode.materialIndex = null;
+        el.freqMaterialSelect.value = "";
+        el.btnFreqShear.disabled = false;
+        el.customTag.textContent = "Ingresa V y λ";
+        highlightTableRow();
+        return;
+      }
+      const matIdx = Number(idx);
+      const mat = MATERIALS[matIdx];
+      state.frequencyMode.materialIndex = matIdx;
+      el.freqMaterialSelect.value = String(matIdx);
+
+      const hasShear = mat.vs_in !== null;
+      el.btnFreqShear.disabled = !hasShear;
+      if (!hasShear && state.frequencyMode.waveMode === "shear") {
+        state.frequencyMode.waveMode = "longitudinal";
+      }
+      el.btnFreqLong.classList.toggle("active", state.frequencyMode.waveMode === "longitudinal");
+      el.btnFreqShear.classList.toggle("active", state.frequencyMode.waveMode === "shear");
+
+      const val = getMaterialVelocityInUnit(mat, state.frequencyMode.waveMode, el.velocityUnit.value);
+      if (val !== null) {
+        el.velocityInput.value = val;
+        state.frequencyMode.velocity = String(val);
+      }
+      el.customTag.textContent = `${mat.name} (${state.frequencyMode.waveMode === "longitudinal" ? "VL" : "VS"})`;
+      highlightTableRow();
+      calculate();
+    }
+
     function setCalcMode(mode, options = {}) {
       const prevMode = state.calcMode;
       if (prevMode === mode && !options.force) return;
 
-      // Sync the just-calculated output into the corresponding input when switching modes
-      if (!options.skipSync) {
-        if (prevMode === "wavelength" && state.lastResult.lambdaM && state.lastResult.lambdaM > 0) {
-          const synced = metersToWavelengthUnit(state.lastResult.lambdaM, el.wavelengthUnit.value);
-          el.wavelengthInput.value = Number(synced.toFixed(4));
-          updateWavelengthPresetHighlight();
-        } else if (prevMode === "frequency" && state.lastResult.freqHz && state.lastResult.freqHz > 0) {
-          const synced = hzToFreqUnit(state.lastResult.freqHz, el.freqUnit.value);
-          el.freqInput.value = Number(synced.toFixed(4));
-          updatePresetHighlight();
-        }
+      if (!options.force) {
+        saveCurrentModeInputs();
       }
 
       state.calcMode = mode;
@@ -1138,28 +1298,65 @@
       else if (mode === "frequency") el.formulaBadge.innerHTML = "f = V / &lambda;";
       else el.formulaBadge.innerHTML = "V = &lambda; &middot; f";
 
-      // Toggle input fields
-      const usesMaterialVelocity = mode === "wavelength" || mode === "frequency";
-      el.materialField.classList.toggle("hidden", !usesMaterialVelocity);
-      el.waveTypeField.classList.toggle("hidden", !usesMaterialVelocity);
-      el.velocityField.classList.toggle("hidden", !usesMaterialVelocity);
-      el.materialMeta.classList.toggle("hidden", !usesMaterialVelocity);
-      el.velocityModeNote.classList.toggle("hidden", mode !== "velocity");
+      // Toggle input fields cleanly per mode
+      const isWavelength = mode === "wavelength";
+      const isFrequency = mode === "frequency";
+      const isVelocity = mode === "velocity";
 
-      el.wavelengthField.classList.toggle("hidden", mode === "wavelength");
-      el.freqField.classList.toggle("hidden", mode === "frequency");
+      el.materialField.classList.toggle("hidden", !isWavelength);
+      el.waveTypeField.classList.toggle("hidden", !isWavelength);
+      el.materialMeta.classList.toggle("hidden", !isWavelength);
 
-      // Custom tag visibility
-      if (mode === "velocity") {
-        el.customTag.textContent = "Cálculo directo";
-      } else {
+      el.velocityField.classList.toggle("hidden", isVelocity);
+      el.wavelengthField.classList.toggle("hidden", isWavelength);
+      el.freqField.classList.toggle("hidden", isFrequency);
+
+      el.freqModeHelper.classList.toggle("hidden", !isFrequency);
+      el.velocityModeNote.classList.toggle("hidden", !isVelocity);
+      el.btnClear.classList.toggle("hidden", isWavelength);
+
+      // Restore per-mode inputs
+      if (isWavelength) {
+        el.inputPanelTitle.textContent = "Parámetros de entrada";
+        el.velocityHint.textContent = "(se llena automáticamente)";
+        el.velocityUnit.value = state.wavelengthMode.velocityUnit;
+        state.velocityUnit = state.wavelengthMode.velocityUnit;
+        el.velocityInput.value = state.wavelengthMode.velocity;
+        el.freqUnit.value = state.wavelengthMode.freqUnit;
+        el.freqInput.value = state.wavelengthMode.freq;
         el.customTag.textContent = state.customVelocity ? "Velocidad manual" : "";
+      } else if (isFrequency) {
+        el.inputPanelTitle.textContent = "Ingresa velocidad y longitud de onda";
+        el.velocityHint.textContent = "(ingresa el valor o elige de la tabla)";
+        el.velocityUnit.value = state.frequencyMode.velocityUnit;
+        state.velocityUnit = state.frequencyMode.velocityUnit;
+        el.velocityInput.value = state.frequencyMode.velocity;
+        el.wavelengthUnit.value = state.frequencyMode.wavelengthUnit;
+        el.wavelengthInput.value = state.frequencyMode.wavelength;
+        el.freqMaterialSelect.value = state.frequencyMode.materialIndex !== null ? String(state.frequencyMode.materialIndex) : "";
+        el.btnFreqLong.classList.toggle("active", state.frequencyMode.waveMode === "longitudinal");
+        el.btnFreqShear.classList.toggle("active", state.frequencyMode.waveMode === "shear");
+        if (state.frequencyMode.materialIndex !== null) {
+          const mat = MATERIALS[state.frequencyMode.materialIndex];
+          el.btnFreqShear.disabled = mat.vs_in === null;
+          el.customTag.textContent = `${mat.name} (${state.frequencyMode.waveMode === "longitudinal" ? "VL" : "VS"})`;
+        } else {
+          el.btnFreqShear.disabled = false;
+          el.customTag.textContent = "Ingresa V y λ";
+        }
+      } else {
+        el.inputPanelTitle.textContent = "Ingresa longitud de onda y frecuencia";
+        el.wavelengthUnit.value = state.velocityMode.wavelengthUnit;
+        el.wavelengthInput.value = state.velocityMode.wavelength;
+        el.freqUnit.value = state.velocityMode.freqUnit;
+        el.freqInput.value = state.velocityMode.freq;
+        el.customTag.textContent = "Cálculo directo";
       }
 
       // Result card layout configuration
-      el.matchBox.classList.toggle("hidden", mode !== "velocity");
+      el.matchBox.classList.toggle("hidden", !isVelocity);
 
-      if (mode === "wavelength") {
+      if (isWavelength) {
         el.resHeroLabel.innerHTML = "Longitud de onda (&lambda;)";
         el.resPrimaryUnit1.textContent = "pulg (in)";
         el.resPrimaryUnit2.textContent = "mm";
@@ -1170,7 +1367,7 @@
         el.box3.classList.add("sensitivity");
         el.box4.classList.add("sensitivity");
         el.tableTitle.textContent = "Tabla de Propiedades Acústicas (haz clic en una fila para seleccionarla)";
-      } else if (mode === "frequency") {
+      } else if (isFrequency) {
         el.resHeroLabel.textContent = "Frecuencia requerida (f)";
         el.resPrimaryUnit1.textContent = "MHz";
         el.resPrimaryUnit2.textContent = "kHz";
@@ -1180,7 +1377,7 @@
         el.box4Label.textContent = "Transductor estándar más cercano";
         el.box3.classList.add("sensitivity");
         el.box4.classList.add("sensitivity");
-        el.tableTitle.textContent = "Tabla de Propiedades Acústicas (haz clic en una fila para seleccionarla)";
+        el.tableTitle.textContent = "Tabla de Propiedades Acústicas (haz clic en una fila para cargar su velocidad V)";
       } else {
         el.resHeroLabel.textContent = "Velocidad del material (V)";
         el.resPrimaryUnit1.innerHTML = "pulg/&micro;seg";
@@ -1197,6 +1394,10 @@
       updatePresetHighlight();
       updateWavelengthPresetHighlight();
       calculate();
+
+      if (!options.force && isFrequency && !el.velocityInput.value) {
+        el.velocityInput.focus();
+      }
     }
 
     function clearResults(message) {
@@ -1263,7 +1464,14 @@
       }
 
       if (state.calcMode === "frequency") {
-        el.modeSummary.textContent = `${matName} · ${modeText}`;
+        if (state.frequencyMode.materialIndex !== null) {
+          const fMat = MATERIALS[state.frequencyMode.materialIndex];
+          const fWave = state.frequencyMode.waveMode === "longitudinal" ? "Onda Longitudinal" : "Onda de Corte";
+          el.modeSummary.textContent = `${fMat.name} · ${fWave}`;
+        } else {
+          el.modeSummary.textContent = "Cálculo de Frecuencia (f = V / λ)";
+        }
+
         const vRaw = parseFloat(el.velocityInput.value);
         const lRaw = parseFloat(el.wavelengthInput.value);
         const vUnit = el.velocityUnit.value;
@@ -1271,7 +1479,7 @@
 
         if (!isFinite(vRaw) || vRaw <= 0 || !isFinite(lRaw) || lRaw <= 0) {
           state.lastResult.freqHz = null;
-          clearResults("Ingresa una velocidad y longitud de onda válidas mayores que cero.");
+          clearResults("Ingresa la velocidad del material (V) y la longitud de onda (&lambda;) para calcular la frecuencia.");
           return;
         }
 
@@ -1462,6 +1670,9 @@
       if (state.calcMode === "velocity") {
         return state.closestMaterialIndex === idx;
       }
+      if (state.calcMode === "frequency") {
+        return state.frequencyMode.materialIndex === idx;
+      }
       return !state.customVelocity && idx === state.materialIndex;
     }
 
@@ -1484,10 +1695,14 @@
           <td class="num">${m.z !== null ? m.z : "--"}</td>
         `;
         tr.addEventListener("click", () => {
+          if (state.calcMode === "frequency") {
+            applyFreqHelperMaterial(idx);
+            return;
+          }
           state.materialIndex = idx;
           el.materialSelect.value = String(idx);
           if (state.calcMode === "velocity") {
-            setCalcMode("wavelength", { skipSync: true });
+            setCalcMode("wavelength");
           }
           applyMaterialVelocity();
         });
@@ -1508,6 +1723,54 @@
       const btn = e.target.closest(".mode-btn");
       if (!btn) return;
       setCalcMode(btn.dataset.mode);
+    });
+
+    el.btnClear.addEventListener("click", () => {
+      if (state.calcMode === "frequency") {
+        el.velocityInput.value = "";
+        el.wavelengthInput.value = "";
+        state.frequencyMode.velocity = "";
+        state.frequencyMode.wavelength = "";
+        state.frequencyMode.materialIndex = null;
+        el.freqMaterialSelect.value = "";
+        el.btnFreqShear.disabled = false;
+        el.customTag.textContent = "Ingresa V y λ";
+        updateWavelengthPresetHighlight();
+        calculate();
+        el.velocityInput.focus();
+      } else if (state.calcMode === "velocity") {
+        el.wavelengthInput.value = "";
+        el.freqInput.value = "";
+        state.velocityMode.wavelength = "";
+        state.velocityMode.freq = "";
+        updateWavelengthPresetHighlight();
+        updatePresetHighlight();
+        calculate();
+        el.wavelengthInput.focus();
+      }
+    });
+
+    el.freqMaterialSelect.addEventListener("change", () => {
+      applyFreqHelperMaterial(el.freqMaterialSelect.value);
+    });
+
+    el.btnFreqLong.addEventListener("click", () => {
+      state.frequencyMode.waveMode = "longitudinal";
+      el.btnFreqLong.classList.add("active");
+      el.btnFreqShear.classList.remove("active");
+      if (state.frequencyMode.materialIndex !== null) {
+        applyFreqHelperMaterial(state.frequencyMode.materialIndex);
+      }
+    });
+
+    el.btnFreqShear.addEventListener("click", () => {
+      if (el.btnFreqShear.disabled) return;
+      state.frequencyMode.waveMode = "shear";
+      el.btnFreqShear.classList.add("active");
+      el.btnFreqLong.classList.remove("active");
+      if (state.frequencyMode.materialIndex !== null) {
+        applyFreqHelperMaterial(state.frequencyMode.materialIndex);
+      }
     });
 
     el.materialSelect.addEventListener("change", () => {
@@ -1540,6 +1803,17 @@
       const nextUnit = el.velocityUnit.value;
       state.velocityUnit = nextUnit;
 
+      if (state.calcMode === "frequency") {
+        state.frequencyMode.velocityUnit = nextUnit;
+        if (state.frequencyMode.materialIndex !== null) {
+          applyFreqHelperMaterial(state.frequencyMode.materialIndex);
+        } else {
+          calculate();
+        }
+        return;
+      }
+
+      state.wavelengthMode.velocityUnit = nextUnit;
       if (!state.customVelocity) {
         applyMaterialVelocity();
       } else {
@@ -1553,13 +1827,25 @@
           else if (nextUnit === "m_s") converted = vMs;
           else if (nextUnit === "in_s") converted = vMs / 0.0254;
           el.velocityInput.value = Number(converted.toFixed(5));
+          state.wavelengthMode.velocity = el.velocityInput.value;
         }
         calculate();
       }
     });
 
     el.velocityInput.addEventListener("input", () => {
+      if (state.calcMode === "frequency") {
+        state.frequencyMode.velocity = el.velocityInput.value;
+        state.frequencyMode.materialIndex = null;
+        el.freqMaterialSelect.value = "";
+        el.btnFreqShear.disabled = false;
+        el.customTag.textContent = "Ingresa V y λ";
+        highlightTableRow();
+        calculate();
+        return;
+      }
       state.customVelocity = true;
+      state.wavelengthMode.velocity = el.velocityInput.value;
       el.materialSelect.value = "custom";
       el.customTag.textContent = "Velocidad editada manualmente";
       el.btnShear.disabled = false;
@@ -1568,11 +1854,15 @@
     });
 
     el.wavelengthInput.addEventListener("input", () => {
+      if (state.calcMode === "frequency") state.frequencyMode.wavelength = el.wavelengthInput.value;
+      else if (state.calcMode === "velocity") state.velocityMode.wavelength = el.wavelengthInput.value;
       updateWavelengthPresetHighlight();
       calculate();
     });
 
     el.wavelengthUnit.addEventListener("change", () => {
+      if (state.calcMode === "frequency") state.frequencyMode.wavelengthUnit = el.wavelengthUnit.value;
+      else if (state.calcMode === "velocity") state.velocityMode.wavelengthUnit = el.wavelengthUnit.value;
       updateWavelengthPresetHighlight();
       calculate();
     });
@@ -1582,6 +1872,13 @@
       if (!btn) return;
       el.wavelengthUnit.value = btn.dataset.unit;
       el.wavelengthInput.value = btn.dataset.val;
+      if (state.calcMode === "frequency") {
+        state.frequencyMode.wavelength = btn.dataset.val;
+        state.frequencyMode.wavelengthUnit = btn.dataset.unit;
+      } else if (state.calcMode === "velocity") {
+        state.velocityMode.wavelength = btn.dataset.val;
+        state.velocityMode.wavelengthUnit = btn.dataset.unit;
+      }
       updateWavelengthPresetHighlight();
       calculate();
     });
@@ -1595,11 +1892,15 @@
     }
 
     el.freqInput.addEventListener("input", () => {
+      if (state.calcMode === "wavelength") state.wavelengthMode.freq = el.freqInput.value;
+      else if (state.calcMode === "velocity") state.velocityMode.freq = el.freqInput.value;
       updatePresetHighlight();
       calculate();
     });
 
     el.freqUnit.addEventListener("change", () => {
+      if (state.calcMode === "wavelength") state.wavelengthMode.freqUnit = el.freqUnit.value;
+      else if (state.calcMode === "velocity") state.velocityMode.freqUnit = el.freqUnit.value;
       updatePresetHighlight();
       calculate();
     });
@@ -1610,6 +1911,13 @@
       const mhz = btn.dataset.mhz;
       el.freqUnit.value = "MHz";
       el.freqInput.value = mhz;
+      if (state.calcMode === "wavelength") {
+        state.wavelengthMode.freq = mhz;
+        state.wavelengthMode.freqUnit = "MHz";
+      } else if (state.calcMode === "velocity") {
+        state.velocityMode.freq = mhz;
+        state.velocityMode.freqUnit = "MHz";
+      }
       updatePresetHighlight();
       calculate();
     });
