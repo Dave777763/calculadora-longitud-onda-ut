@@ -1,0 +1,7 @@
+*.xlsx
+*.jpeg
+*.jpg
+calculadora_longitud_onda.html
+.git/
+.env.local
+README.md

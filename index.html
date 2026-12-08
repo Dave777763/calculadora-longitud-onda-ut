@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculadora de Longitud de Onda — Ultrasonido (UT)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #162032;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --accent-strong: #0284c7;
+      --success: #34d399;
+      --warning: #fbbf24;
+      --danger: #f87171;
+      --radius: 12px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      padding: 24px 16px 48px;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .title-group h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .title-group p {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-top: 2px;
+    }
+
+    .formula-badge {
+      background: var(--accent-soft);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: var(--accent);
+      font-family: var(--mono);
+      font-size: 1rem;
+      font-weight: 600;
+      padding: 8px 16px;
+      border-radius: 999px;
+    }
+
+    .grid-main {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 820px) {
+      .grid-main { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+
+    .card-title {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      font-weight: 700;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .field {
+      margin-bottom: 16px;
+    }
+
+    .field:last-child { margin-bottom: 0; }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+
+    .label-hint {
+      font-weight: 400;
+      color: var(--muted);
+      font-size: 0.8rem;
+      margin-left: 6px;
+    }
+
+    select, input[type="number"], input[type="text"] {
+      width: 100%;
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    select:focus, input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+    }
+
+    .input-row {
+      display: grid;
+      grid-template-columns: 1fr 140px;
+      gap: 8px;
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--surface-alt);
+      padding: 4px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+    }
+
+    .segmented button {
+      background: transparent;
+      color: var(--muted);
+      border: none;
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .segmented button.active {
+      background: var(--accent-strong);
+      color: #fff;
+    }
+
+    .segmented button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .preset-btn {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-family: var(--mono);
+      padding: 4px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .preset-btn:hover, .preset-btn.active {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .alert {
+      background: rgba(251, 191, 36, 0.12);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      color: var(--warning);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.83rem;
+      margin-top: 8px;
+      display: none;
+    }
+
+    .alert.show { display: block; }
+
+    .material-meta {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .meta-pill {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+
+    .meta-pill .k {
+      font-size: 0.72rem;
+      color: var(--muted);
+      display: block;
+    }
+
+    .meta-pill .v {
+      font-family: var(--mono);
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-top: 2px;
+      display: block;
+    }
+
+    .result-hero {
+      background: linear-gradient(135deg, rgba(2, 132, 199, 0.22), rgba(56, 189, 248, 0.07));
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+
+    .result-hero .label {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .result-primary-row {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-top: 6px;
+    }
+
+    .result-big {
+      font-family: var(--mono);
+      font-size: 2rem;
+      font-weight: 700;
+      color: #fff;
+      line-height: 1.15;
+    }
+
+    .result-unit {
+      font-size: 1rem;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .result-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 11px 13px;
+    }
+
+    .result-box .k {
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .result-box .v {
+      font-family: var(--mono);
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-top: 2px;
+    }
+
+    .result-box.sensitivity {
+      border-color: rgba(52, 211, 153, 0.35);
+      background: rgba(52, 211, 153, 0.08);
+    }
+
+    .result-box.sensitivity .k { color: var(--success); }
+
+    .steps-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 12px 14px;
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    .steps-box strong { color: var(--text); }
+
+    .wave-container {
+      margin-top: 14px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 12px;
+    }
+
+    .wave-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    canvas#waveCanvas {
+      width: 100%;
+      height: 110px;
+      display: block;
+    }
+
+    /* Reference Table */
+    .table-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .table-controls input {
+      max-width: 300px;
+    }
+
+    .table-wrap {
+      max-height: 360px;
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+
+    thead th {
+      position: sticky;
+      top: 0;
+      background: #0b1324;
+      color: var(--muted);
+      font-weight: 600;
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.78rem;
+      white-space: nowrap;
+    }
+
+    tbody tr {
+      border-bottom: 1px solid rgba(51, 65, 85, 0.55);
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+
+    tbody tr:hover { background: rgba(56, 189, 248, 0.08); }
+    tbody tr.selected { background: rgba(56, 189, 248, 0.18); }
+
+    tbody td {
+      padding: 8px 12px;
+      font-family: var(--mono);
+    }
+
+    tbody td:first-child {
+      font-family: var(--sans);
+      font-weight: 500;
+    }
+
+    .num { text-align: right; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title-group">
+        <h1>Calculadora de Longitud de Onda (&lambda;)</h1>
+        <p>Ensayos No Destructivos por Ultrasonido (UT) &middot; Tabla de Propiedades Ac&uacute;sticas</p>
+      </div>
+      <div class="formula-badge">&lambda; = V / f</div>
+    </header>
+
+    <div class="grid-main">
+      <!-- PANEL DE ENTRADA -->
+      <section class="card">
+        <div class="card-title">
+          <span>Par&aacute;metros de entrada</span>
+          <span id="customTag" style="color: var(--accent); font-size: 0.76rem; text-transform: none;"></span>
+        </div>
+
+        <div class="field">
+          <label for="materialSelect">Material <span class="label-hint">(41 materiales de tabla UT)</span></label>
+          <select id="materialSelect"></select>
+        </div>
+
+        <div class="field">
+          <label>Tipo de onda</label>
+          <div class="segmented">
+            <button type="button" id="btnLong" class="active">Longitudinal (V<sub>L</sub>)</button>
+            <button type="button" id="btnShear">De Corte / Transversal (V<sub>S</sub>)</button>
+          </div>
+          <div id="shearAlert" class="alert">
+            Este material no tiene velocidad de corte registrada (los fluidos y algunos materiales no propagan ondas transversales). Se mantiene la onda longitudinal o ingresa una velocidad manual.
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="velocityInput">Velocidad del material (V) <span class="label-hint">(se llena autom&aacute;ticamente)</span></label>
+          <div class="input-row">
+            <input type="number" id="velocityInput" step="any" min="0" />
+            <select id="velocityUnit">
+              <option value="in_us" selected>pulg/&micro;seg</option>
+              <option value="cm_us">cm/&micro;seg</option>
+              <option value="mm_us">mm/&micro;seg</option>
+              <option value="m_s">m/s</option>
+              <option value="in_s">pulg/s</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="freqInput">Frecuencia del transductor (f)</label>
+          <div class="input-row">
+            <input type="number" id="freqInput" value="2.25" step="any" min="0.0001" />
+            <select id="freqUnit">
+              <option value="MHz" selected>MHz</option>
+              <option value="kHz">kHz</option>
+              <option value="Hz">Hz</option>
+            </select>
+          </div>
+          <div class="presets" id="freqPresets">
+            <button type="button" class="preset-btn" data-mhz="0.5">0.5 MHz</button>
+            <button type="button" class="preset-btn" data-mhz="1">1.0 MHz</button>
+            <button type="button" class="preset-btn active" data-mhz="2.25">2.25 MHz</button>
+            <button type="button" class="preset-btn" data-mhz="4">4.0 MHz</button>
+            <button type="button" class="preset-btn" data-mhz="5">5.0 MHz</button>
+            <button type="button" class="preset-btn" data-mhz="10">10 MHz</button>
+          </div>
+        </div>
+
+        <div class="material-meta" id="materialMeta">
+          <div class="meta-pill">
+            <span class="k">V<sub>L</sub> (tabla)</span>
+            <span class="v" id="metaVL">--</span>
+          </div>
+          <div class="meta-pill">
+            <span class="k">V<sub>S</sub> (tabla)</span>
+            <span class="v" id="metaVS">--</span>
+          </div>
+          <div class="meta-pill">
+            <span class="k">Impedancia Z</span>
+            <span class="v" id="metaZ">--</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANEL DE RESULTADOS -->
+      <section class="card">
+        <div class="card-title">
+          <span>Resultados del c&aacute;lculo</span>
+          <span id="modeSummary" style="text-transform:none; color: var(--accent);"></span>
+        </div>
+
+        <div class="result-hero">
+          <div class="label">Longitud de onda (&lambda;)</div>
+          <div class="result-primary-row">
+            <div>
+              <span class="result-big" id="resIn">--</span>
+              <span class="result-unit">pulg (in)</span>
+            </div>
+            <div style="color: var(--muted); font-size: 1.25rem;">&equiv;</div>
+            <div>
+              <span class="result-big" id="resMm">--</span>
+              <span class="result-unit">mm</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="result-grid">
+          <div class="result-box">
+            <div class="k">En cent&iacute;metros (cm)</div>
+            <div class="v" id="resCm">--</div>
+          </div>
+          <div class="result-box">
+            <div class="k">En metros (m)</div>
+            <div class="v" id="resM">--</div>
+          </div>
+          <div class="result-box sensitivity">
+            <div class="k">Sensibilidad te&oacute;rica (&lambda; / 2) en pulg</div>
+            <div class="v" id="resHalfIn">--</div>
+          </div>
+          <div class="result-box sensitivity">
+            <div class="k">Sensibilidad te&oacute;rica (&lambda; / 2) en mm</div>
+            <div class="v" id="resHalfMm">--</div>
+          </div>
+        </div>
+
+        <div class="steps-box" id="stepsBox"></div>
+
+        <div class="wave-container">
+          <div class="wave-header">
+            <span>Representaci&oacute;n de la onda (escala visual relativa)</span>
+            <span id="waveScaleLabel" style="font-family: var(--mono); color: var(--accent);"></span>
+          </div>
+          <canvas id="waveCanvas" width="520" height="110"></canvas>
+        </div>
+      </section>
+    </div>
+
+    <!-- TABLA DE REFERENCIA -->
+    <section class="card">
+      <div class="table-controls">
+        <div class="card-title" style="margin-bottom: 0;">Tabla de Propiedades Ac&uacute;sticas (haz clic en una fila para seleccionarla)</div>
+        <input type="text" id="tableSearch" placeholder="Buscar material (ej. Acero, Titanio, Aluminio)..." />
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Material</th>
+              <th class="num">V<sub>L</sub> (pulg/&micro;seg)</th>
+              <th class="num">V<sub>L</sub> (cm/&micro;seg)</th>
+              <th class="num">V<sub>S</sub> (pulg/&micro;seg)</th>
+              <th class="num">V<sub>S</sub> (cm/&micro;seg)</th>
+              <th class="num">Impedancia Z (gr/cm&sup2;&middot;&micro;seg)</th>
+            </tr>
+          </thead>
+          <tbody id="materialsTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const MATERIALS = [
+      { name: "Aceite de motor", vl_in: 0.069, vl_cm: 0.174, vs_in: null, vs_cm: null, z: 0.151 },
+      { name: "Acero 1020", vl_in: 0.232, vl_cm: 0.589, vs_in: 0.128, vs_cm: 0.324, z: 4.541 },
+      { name: "Acero 4340", vl_in: 0.230, vl_cm: 0.585, vs_in: 0.128, vs_cm: 0.324, z: 4.563 },
+      { name: "Acero 316", vl_in: 0.23, vl_cm: 0.58, vs_in: 0.12, vs_cm: 0.31, z: 4.6 },
+      { name: "Agua", vl_in: 0.058, vl_cm: 0.148, vs_in: null, vs_cm: null, z: 0.148 },
+      { name: "Aire", vl_in: 0.013, vl_cm: 0.033, vs_in: null, vs_cm: null, z: 0.00003 },
+      { name: "Aluminio", vl_in: 0.249, vl_cm: 0.632, vs_in: 0.123, vs_cm: 0.313, z: 1.706 },
+      { name: "Babbit", vl_in: 0.091, vl_cm: 0.23, vs_in: null, vs_cm: null, z: 2.32 },
+      { name: "Berilio", vl_in: 0.508, vl_cm: 1.290, vs_in: 0.350, vs_cm: 0.888, z: 2.35 },
+      { name: "Bronce", vl_in: 0.14, vl_cm: 0.35, vs_in: 0.088, vs_cm: 0.22, z: 3.13 },
+      { name: "Cobre", vl_in: 0.183, vl_cm: 0.466, vs_in: 0.089, vs_cm: 0.226, z: 4.161 },
+      { name: "Estaño", vl_in: 0.131, vl_cm: 0.332, vs_in: 0.066, vs_cm: 0.167, z: 2.420 },
+      { name: "Gasolina", vl_in: 0.049, vl_cm: 0.13, vs_in: null, vs_cm: null, z: 0.10 },
+      { name: "Glicerina", vl_in: 0.076, vl_cm: 0.192, vs_in: null, vs_cm: null, z: 0.242 },
+      { name: "Hierro", vl_in: 0.232, vl_cm: 0.590, vs_in: 0.127, vs_cm: 0.323, z: 4.543 },
+      { name: "Hierro (Gris)", vl_in: 0.19, vl_cm: 0.48, vs_in: 0.095, vs_cm: 0.24, z: 3.74 },
+      { name: "Hierro (Nodular)", vl_in: 0.22, vl_cm: 0.56, vs_in: null, vs_cm: null, z: null },
+      { name: "Inconel", vl_in: 0.229, vl_cm: 0.582, vs_in: 0.119, vs_cm: 0.302, z: 4.947 },
+      { name: "Latón", vl_in: 0.174, vl_cm: 0.443, vs_in: 0.083, vs_cm: 0.212, z: 3.730 },
+      { name: "Lucita", vl_in: 0.106, vl_cm: 0.268, vs_in: 0.050, vs_cm: 0.126, z: 0.316 },
+      { name: "Magnesio", vl_in: 0.23, vl_cm: 0.58, vs_in: 0.12, vs_cm: 0.30, z: 1.06 },
+      { name: "Mercurio", vl_in: 0.057, vl_cm: 0.145, vs_in: null, vs_cm: null, z: 1.966 },
+      { name: "Molibdeno", vl_in: 0.246, vl_cm: 0.625, vs_in: 0.132, vs_cm: 0.335, z: 6.375 },
+      { name: "Monel", vl_in: 0.21, vl_cm: 0.54, vs_in: 0.11, vs_cm: 0.27, z: 4.76 },
+      { name: "Níquel", vl_in: 0.222, vl_cm: 0.563, vs_in: 0.117, vs_cm: 0.296, z: 4.999 },
+      { name: "Oro", vl_in: 0.128, vl_cm: 0.324, vs_in: 0.047, vs_cm: 0.120, z: 6.260 },
+      { name: "Perspex", vl_in: 0.107, vl_cm: 0.273, vs_in: 0.056, vs_cm: 0.143, z: 0.322 },
+      { name: "Plata", vl_in: 0.142, vl_cm: 0.360, vs_in: 0.063, vs_cm: 0.159, z: 3.776 },
+      { name: "Platino", vl_in: 0.156, vl_cm: 0.396, vs_in: 0.066, vs_cm: 0.167, z: 8.474 },
+      { name: "Plexiglass", vl_in: 0.11, vl_cm: 0.28, vs_in: 0.043, vs_cm: 0.11, z: 0.35 },
+      { name: "Plomo", vl_in: 0.085, vl_cm: 0.216, vs_in: 0.028, vs_cm: 0.07, z: 2.449 },
+      { name: "Poliamida (Nylon)", vl_in: 0.102, vl_cm: 0.260, vs_in: 0.047, vs_cm: 0.120, z: 0.310 },
+      { name: "Poliestireno", vl_in: 0.092, vl_cm: 0.234, vs_in: null, vs_cm: null, z: 0.247 },
+      { name: "Polietileno", vl_in: 0.11, vl_cm: 0.27, vs_in: null, vs_cm: null, z: 0.23 },
+      { name: "PVC", vl_in: 0.094, vl_cm: 0.2395, vs_in: 0.042, vs_cm: 0.106, z: 0.335 },
+      { name: "Titanio", vl_in: 0.240, vl_cm: 0.610, vs_in: 0.123, vs_cm: 0.312, z: 2.769 },
+      { name: "Tungsteno", vl_in: 0.204, vl_cm: 0.518, vs_in: 0.113, vs_cm: 0.287, z: 9.972 },
+      { name: "Uranio", vl_in: 0.133, vl_cm: 0.337, vs_in: 0.078, vs_cm: 0.198, z: 6.302 },
+      { name: "Vidrio", vl_in: 0.22, vl_cm: 0.57, vs_in: 0.14, vs_cm: 0.35, z: 1.45 },
+      { name: "Zinc", vl_in: 0.164, vl_cm: 0.417, vs_in: 0.095, vs_cm: 0.241, z: 2.961 },
+      { name: "Zirconio", vl_in: 0.183, vl_cm: 0.465, vs_in: 0.089, vs_cm: 0.225, z: 3.01 }
+    ];
+
+    const state = {
+      materialIndex: 1, // Acero 1020
+      waveMode: "longitudinal", // 'longitudinal' | 'shear'
+      velocityUnit: "in_us",
+      customVelocity: false
+    };
+
+    const el = {
+      materialSelect: document.getElementById("materialSelect"),
+      btnLong: document.getElementById("btnLong"),
+      btnShear: document.getElementById("btnShear"),
+      shearAlert: document.getElementById("shearAlert"),
+      velocityInput: document.getElementById("velocityInput"),
+      velocityUnit: document.getElementById("velocityUnit"),
+      freqInput: document.getElementById("freqInput"),
+      freqUnit: document.getElementById("freqUnit"),
+      freqPresets: document.getElementById("freqPresets"),
+      customTag: document.getElementById("customTag"),
+      metaVL: document.getElementById("metaVL"),
+      metaVS: document.getElementById("metaVS"),
+      metaZ: document.getElementById("metaZ"),
+      modeSummary: document.getElementById("modeSummary"),
+      resIn: document.getElementById("resIn"),
+      resMm: document.getElementById("resMm"),
+      resCm: document.getElementById("resCm"),
+      resM: document.getElementById("resM"),
+      resHalfIn: document.getElementById("resHalfIn"),
+      resHalfMm: document.getElementById("resHalfMm"),
+      stepsBox: document.getElementById("stepsBox"),
+      waveCanvas: document.getElementById("waveCanvas"),
+      waveScaleLabel: document.getElementById("waveScaleLabel"),
+      tableSearch: document.getElementById("tableSearch"),
+      tableBody: document.getElementById("materialsTableBody")
+    };
+
+    function populateSelect() {
+      el.materialSelect.innerHTML = "";
+      MATERIALS.forEach((m, idx) => {
+        const opt = document.createElement("option");
+        opt.value = String(idx);
+        opt.textContent = m.name;
+        el.materialSelect.appendChild(opt);
+      });
+      const customOpt = document.createElement("option");
+      customOpt.value = "custom";
+      customOpt.textContent = "— Personalizado (velocidad manual) —";
+      el.materialSelect.appendChild(customOpt);
+      el.materialSelect.value = String(state.materialIndex);
+    }
+
+    function getMaterialVelocityInUnit(mat, mode, unit) {
+      const vIn = mode === "longitudinal" ? mat.vl_in : mat.vs_in;
+      const vCm = mode === "longitudinal" ? mat.vl_cm : mat.vs_cm;
+      if (vIn == null || vCm == null) return null;
+      switch (unit) {
+        case "in_us": return vIn;
+        case "cm_us": return vCm;
+        case "mm_us": return +(vCm * 10).toFixed(4);
+        case "m_s":   return Math.round(vCm * 10000);
+        case "in_s":  return Math.round(vIn * 1e6);
+        default:      return vIn;
+      }
+    }
+
+    function applyMaterialVelocity() {
+      if (el.materialSelect.value === "custom") {
+        state.customVelocity = true;
+        el.customTag.textContent = "Velocidad manual";
+        el.btnShear.disabled = false;
+        el.shearAlert.classList.remove("show");
+        el.metaVL.textContent = "Manual";
+        el.metaVS.textContent = "Manual";
+        el.metaZ.textContent = "--";
+        calculate();
+        return;
+      }
+
+      const mat = MATERIALS[state.materialIndex];
+      state.customVelocity = false;
+      el.customTag.textContent = "";
+
+      const hasShear = mat.vs_in !== null;
+      el.btnShear.disabled = !hasShear;
+      if (!hasShear && state.waveMode === "shear") {
+        state.waveMode = "longitudinal";
+        el.shearAlert.classList.add("show");
+      } else {
+        el.shearAlert.classList.remove("show");
+      }
+
+      el.btnLong.classList.toggle("active", state.waveMode === "longitudinal");
+      el.btnShear.classList.toggle("active", state.waveMode === "shear");
+
+      const val = getMaterialVelocityInUnit(mat, state.waveMode, state.velocityUnit);
+      if (val !== null) {
+        el.velocityInput.value = val;
+      }
+
+      el.metaVL.textContent = `${mat.vl_in} pulg/µs · ${mat.vl_cm} cm/µs`;
+      el.metaVS.textContent = hasShear ? `${mat.vs_in} pulg/µs · ${mat.vs_cm} cm/µs` : "No aplica (--)";
+      el.metaZ.textContent = mat.z !== null ? `${mat.z} gr/cm²·µs` : "--";
+
+      highlightTableRow();
+      calculate();
+    }
+
+    function velocityToMetersPerSec(v, unit) {
+      switch (unit) {
+        case "in_us": return v * 0.0254 * 1e6;
+        case "cm_us": return v * 0.01 * 1e6;
+        case "mm_us": return v * 0.001 * 1e6;
+        case "m_s":   return v;
+        case "in_s":  return v * 0.0254;
+        default:      return 0;
+      }
+    }
+
+    function freqToHz(f, unit) {
+      switch (unit) {
+        case "MHz": return f * 1e6;
+        case "kHz": return f * 1e3;
+        case "Hz":  return f;
+        default:    return 0;
+      }
+    }
+
+    function unitLabel(u) {
+      return {
+        in_us: "pulg/µseg",
+        cm_us: "cm/µseg",
+        mm_us: "mm/µseg",
+        m_s: "m/s",
+        in_s: "pulg/s"
+      }[u] || u;
+    }
+
+    function fmt(num, decimals = 4) {
+      if (!isFinite(num) || isNaN(num)) return "--";
+      if (Math.abs(num) >= 1000) return num.toLocaleString("es-MX", { maximumFractionDigits: 2 });
+      if (Math.abs(num) > 0 && Math.abs(num) < 0.0001) return num.toExponential(3);
+      return Number(num.toFixed(decimals)).toString();
+    }
+
+    function calculate() {
+      const vRaw = parseFloat(el.velocityInput.value);
+      const fRaw = parseFloat(el.freqInput.value);
+      const vUnit = el.velocityUnit.value;
+      const fUnit = el.freqUnit.value;
+
+      const modeText = state.waveMode === "longitudinal" ? "Onda Longitudinal" : "Onda de Corte";
+      const matName = el.materialSelect.value === "custom" ? "Personalizado" : MATERIALS[state.materialIndex].name;
+      el.modeSummary.textContent = `${matName} · ${modeText}`;
+
+      if (!isFinite(vRaw) || vRaw <= 0 || !isFinite(fRaw) || fRaw <= 0) {
+        el.resIn.textContent = "--";
+        el.resMm.textContent = "--";
+        el.resCm.textContent = "--";
+        el.resM.textContent = "--";
+        el.resHalfIn.textContent = "--";
+        el.resHalfMm.textContent = "--";
+        el.stepsBox.innerHTML = "Ingresa una velocidad y frecuencia válidas mayores que cero.";
+        drawWave(null);
+        return;
+      }
+
+      const vMs = velocityToMetersPerSec(vRaw, vUnit);
+      const fHz = freqToHz(fRaw, fUnit);
+      const fMhz = fHz / 1e6;
+
+      // Wavelength in meters, then converted consistently (1 in = 0.0254 m)
+      const lambdaM = vMs / fHz;
+      const lambdaCm = lambdaM * 100;
+      const lambdaMm = lambdaM * 1000;
+      const lambdaIn = lambdaM / 0.0254;
+
+      el.resIn.textContent = fmt(lambdaIn, 4);
+      el.resMm.textContent = fmt(lambdaMm, 3);
+      el.resCm.textContent = fmt(lambdaCm, 4);
+      el.resM.textContent = fmt(lambdaM, 6);
+      el.resHalfIn.textContent = `${fmt(lambdaIn / 2, 4)} pulg`;
+      el.resHalfMm.textContent = `${fmt(lambdaMm / 2, 3)} mm`;
+
+      const vInUs = vMs / (0.0254 * 1e6);
+      const vCmUs = vMs / 1e4;
+
+      el.stepsBox.innerHTML = `
+        <div><strong>Fórmula:</strong> &lambda; = V / f</div>
+        <div><strong>Entrada:</strong> V = ${fmt(vRaw, 5)} ${unitLabel(vUnit)} &nbsp;|&nbsp; f = ${fmt(fRaw, 4)} ${fUnit} (${fmt(fMhz, 4)} MHz)</div>
+        <div><strong>En sistema inglés:</strong> &lambda; = ${fmt(vInUs, 4)} pulg/&micro;seg &divide; ${fmt(fMhz, 4)} MHz = <strong>${fmt(lambdaIn, 4)} pulg</strong></div>
+        <div><strong>En sistema métrico:</strong> &lambda; = ${fmt(vCmUs, 4)} cm/&micro;seg &divide; ${fmt(fMhz, 4)} MHz = ${fmt(lambdaCm, 4)} cm = <strong>${fmt(lambdaMm, 3)} mm</strong></div>
+      `;
+
+      drawWave(lambdaMm);
+    }
+
+    function drawWave(lambdaMm) {
+      const canvas = el.waveCanvas;
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      const width = Math.max(300, Math.round(rect.width));
+      const height = 110;
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      const ctx = canvas.getContext("2d");
+      ctx.scale(dpr, dpr);
+
+      ctx.clearRect(0, 0, width, height);
+
+      // Center axis
+      const midY = height * 0.56;
+      const amp = 28;
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.25)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(12, midY);
+      ctx.lineTo(width - 12, midY);
+      ctx.stroke();
+
+      if (!lambdaMm || !isFinite(lambdaMm)) {
+        el.waveScaleLabel.textContent = "";
+        return;
+      }
+
+      // Dynamic window span so cycles look readable across typical UT wavelengths (0.2 mm to 30 mm)
+      let spanMm = 15;
+      if (lambdaMm < 0.8) spanMm = 4;
+      else if (lambdaMm < 2.5) spanMm = 10;
+      else if (lambdaMm < 7) spanMm = 20;
+      else if (lambdaMm < 20) spanMm = 50;
+      else spanMm = lambdaMm * 3;
+
+      const usableW = width - 24;
+      const pxPerMm = usableW / spanMm;
+      const lambdaPx = lambdaMm * pxPerMm;
+      el.waveScaleLabel.textContent = `Ventana: ${fmt(spanMm, 1)} mm · λ = ${fmt(lambdaMm, 2)} mm`;
+
+      // Sine wave
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      for (let x = 0; x <= usableW; x++) {
+        const phase = (x / lambdaPx) * Math.PI * 2;
+        const y = midY - Math.sin(phase) * amp;
+        if (x === 0) ctx.moveTo(12 + x, y);
+        else ctx.lineTo(12 + x, y);
+      }
+      ctx.stroke();
+
+      // Highlight one full wavelength peak-to-peak
+      const peak1 = 12 + lambdaPx * 0.25;
+      const peak2 = 12 + lambdaPx * 1.25;
+      if (peak2 <= width - 12 && lambdaPx >= 28) {
+        const yTop = midY - amp - 12;
+        ctx.strokeStyle = "#34d399";
+        ctx.fillStyle = "#34d399";
+        ctx.lineWidth = 1.5;
+
+        // Vertical guide lines
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(peak1, midY - amp);
+        ctx.lineTo(peak1, yTop - 3);
+        ctx.moveTo(peak2, midY - amp);
+        ctx.lineTo(peak2, yTop - 3);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Horizontal arrow line
+        ctx.beginPath();
+        ctx.moveTo(peak1, yTop);
+        ctx.lineTo(peak2, yTop);
+        ctx.stroke();
+
+        // Label
+        ctx.font = "600 11px ui-monospace, monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(`λ = ${fmt(lambdaMm, 2)} mm`, (peak1 + peak2) / 2, yTop - 5);
+      }
+    }
+
+    function renderTable(filter = "") {
+      const q = filter.trim().toLowerCase();
+      el.tableBody.innerHTML = "";
+      MATERIALS.forEach((m, idx) => {
+        if (q && !m.name.toLowerCase().includes(q)) return;
+        const tr = document.createElement("tr");
+        tr.dataset.index = String(idx);
+        if (!state.customVelocity && idx === state.materialIndex) {
+          tr.classList.add("selected");
+        }
+        tr.innerHTML = `
+          <td>${m.name}</td>
+          <td class="num">${m.vl_in}</td>
+          <td class="num">${m.vl_cm}</td>
+          <td class="num">${m.vs_in !== null ? m.vs_in : "--"}</td>
+          <td class="num">${m.vs_cm !== null ? m.vs_cm : "--"}</td>
+          <td class="num">${m.z !== null ? m.z : "--"}</td>
+        `;
+        tr.addEventListener("click", () => {
+          state.materialIndex = idx;
+          el.materialSelect.value = String(idx);
+          applyMaterialVelocity();
+        });
+        el.tableBody.appendChild(tr);
+      });
+    }
+
+    function highlightTableRow() {
+      const rows = el.tableBody.querySelectorAll("tr");
+      rows.forEach((row) => {
+        const idx = Number(row.dataset.index);
+        row.classList.toggle("selected", !state.customVelocity && idx === state.materialIndex);
+      });
+    }
+
+    // Event Listeners
+    el.materialSelect.addEventListener("change", () => {
+      if (el.materialSelect.value !== "custom") {
+        state.materialIndex = Number(el.materialSelect.value);
+      }
+      applyMaterialVelocity();
+    });
+
+    el.btnLong.addEventListener("click", () => {
+      state.waveMode = "longitudinal";
+      el.btnLong.classList.add("active");
+      el.btnShear.classList.remove("active");
+      el.shearAlert.classList.remove("show");
+      if (!state.customVelocity) applyMaterialVelocity();
+      else calculate();
+    });
+
+    el.btnShear.addEventListener("click", () => {
+      if (el.btnShear.disabled) return;
+      state.waveMode = "shear";
+      el.btnShear.classList.add("active");
+      el.btnLong.classList.remove("active");
+      if (!state.customVelocity) applyMaterialVelocity();
+      else calculate();
+    });
+
+    el.velocityUnit.addEventListener("change", () => {
+      const prevUnit = state.velocityUnit;
+      const nextUnit = el.velocityUnit.value;
+      state.velocityUnit = nextUnit;
+
+      if (!state.customVelocity) {
+        applyMaterialVelocity();
+      } else {
+        const prevVal = parseFloat(el.velocityInput.value);
+        if (isFinite(prevVal) && prevVal > 0) {
+          const vMs = velocityToMetersPerSec(prevVal, prevUnit);
+          let converted = prevVal;
+          if (nextUnit === "in_us") converted = vMs / (0.0254 * 1e6);
+          else if (nextUnit === "cm_us") converted = vMs / 1e4;
+          else if (nextUnit === "mm_us") converted = vMs / 1e3;
+          else if (nextUnit === "m_s") converted = vMs;
+          else if (nextUnit === "in_s") converted = vMs / 0.0254;
+          el.velocityInput.value = Number(converted.toFixed(5));
+        }
+        calculate();
+      }
+    });
+
+    el.velocityInput.addEventListener("input", () => {
+      state.customVelocity = true;
+      el.materialSelect.value = "custom";
+      el.customTag.textContent = "Velocidad editada manualmente";
+      el.btnShear.disabled = false;
+      highlightTableRow();
+      calculate();
+    });
+
+    el.freqInput.addEventListener("input", () => {
+      updatePresetHighlight();
+      calculate();
+    });
+
+    el.freqUnit.addEventListener("change", () => {
+      updatePresetHighlight();
+      calculate();
+    });
+
+    el.freqPresets.addEventListener("click", (e) => {
+      const btn = e.target.closest(".preset-btn");
+      if (!btn) return;
+      const mhz = btn.dataset.mhz;
+      el.freqUnit.value = "MHz";
+      el.freqInput.value = mhz;
+      updatePresetHighlight();
+      calculate();
+    });
+
+    function updatePresetHighlight() {
+      const fHz = freqToHz(parseFloat(el.freqInput.value), el.freqUnit.value);
+      const fMhz = fHz / 1e6;
+      el.freqPresets.querySelectorAll(".preset-btn").forEach((btn) => {
+        const target = parseFloat(btn.dataset.mhz);
+        btn.classList.toggle("active", Math.abs(fMhz - target) < 1e-6);
+      });
+    }
+
+    el.tableSearch.addEventListener("input", (e) => {
+      renderTable(e.target.value);
+    });
+
+    window.addEventListener("resize", () => calculate());
+
+    // Init
+    populateSelect();
+    renderTable();
+    applyMaterialVelocity();
+  </script>
+</body>
+</html>

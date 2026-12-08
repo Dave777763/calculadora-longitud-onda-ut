@@ -1,0 +1,13 @@
+# Archivos locales de referencia
+*.xlsx
+*.jpeg
+*.jpg
+calculadora_longitud_onda.html
+
+# Vercel y sistema
+.vercel/
+.DS_Store
+Thumbs.db
+
+.vercel
+.env*
