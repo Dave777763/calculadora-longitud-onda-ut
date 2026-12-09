@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Calculadora de Ultrasonido (UT) — &lambda;, f, V, %R y Ley de Snell</title>
+  <title>Calculadora de Ultrasonido (UT) — &lambda;, f, V, %R, Snell, Campo Cercano y Divergencia</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -76,17 +76,9 @@
     }
 
     .mode-switcher {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
+      display: flex;
+      flex-wrap: wrap;
       gap: 10px;
-    }
-
-    @media (max-width: 960px) {
-      .mode-switcher { grid-template-columns: repeat(2, 1fr); }
-    }
-
-    @media (max-width: 520px) {
-      .mode-switcher { grid-template-columns: 1fr; }
     }
 
     .swap-row {
@@ -127,6 +119,7 @@
     }
 
     .mode-btn {
+      flex: 1 1 220px;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
@@ -140,6 +133,14 @@
       justify-content: space-between;
       gap: 8px;
       transition: all 0.16s ease;
+    }
+
+    @media (max-width: 960px) {
+      .mode-btn { flex: 1 1 calc(50% - 10px); }
+    }
+
+    @media (max-width: 520px) {
+      .mode-btn { flex: 1 1 100%; }
     }
 
     .mode-btn:hover {
@@ -707,7 +708,7 @@
     <header>
       <div class="title-group">
         <h1>Calculadora de Ondas Ultras&oacute;nicas (UT)</h1>
-        <p>Ensayos No Destructivos por Ultrasonido &middot; &lambda;, f, V, %R y Ley de Snell &middot; Tabla Ac&uacute;stica</p>
+        <p>Ensayos No Destructivos por Ultrasonido &middot; &lambda;, f, V, %R, Ley de Snell, Campo Cercano y Divergencia &middot; Tabla Ac&uacute;stica</p>
       </div>
       <div class="formula-badge" id="formulaBadge">&lambda; = V / f</div>
     </header>
@@ -747,6 +748,20 @@
           <span class="mode-sub">Refracci&oacute;n (&alpha;, &theta;, V<sub>i</sub>, V<sub>2</sub>)</span>
         </div>
         <span class="mode-eq">sen &alpha; / sen &theta; = V<sub>i</sub> / V<sub>2</sub></span>
+      </button>
+      <button type="button" class="mode-btn" data-mode="nearfield" role="tab" aria-selected="false">
+        <div>
+          <span class="mode-title">Campo cercano (N)</span>
+          <span class="mode-sub">Di&aacute;metro D, f y V</span>
+        </div>
+        <span class="mode-eq">N = D&sup2;&middot;f / 4V</span>
+      </button>
+      <button type="button" class="mode-btn" data-mode="divergence" role="tab" aria-selected="false">
+        <div>
+          <span class="mode-title">Divergencia del haz</span>
+          <span class="mode-sub">Semi&aacute;ngulo (Arc Sen)</span>
+        </div>
+        <span class="mode-eq">arcsen(1.22V / Df)</span>
       </button>
     </div>
 
@@ -981,6 +996,79 @@
             </div>
           </div>
         </div>
+
+        <div class="hidden" id="beamFields">
+          <div class="field">
+            <label for="beamMatSelect">Material y tipo de onda <span class="label-hint">(carga V en km/seg)</span></label>
+            <div class="optional-picker-row">
+              <select id="beamMatSelect"></select>
+              <div class="segmented" style="min-width: 145px;">
+                <button type="button" id="btnBeamLong" class="active" title="Onda Longitudinal">Long. (V<sub>L</sub>)</button>
+                <button type="button" id="btnBeamShear" title="Onda de Corte / Transversal">Corte (V<sub>S</sub>)</button>
+              </div>
+            </div>
+            <div id="beamShearAlert" class="alert">
+              Este material no tiene velocidad de corte registrada. Se mantiene la onda longitudinal o ingresa una velocidad manual.
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="beamVelInput">Velocidad del material (V) <span class="label-hint">(f&oacute;rmula usa km/seg)</span></label>
+            <div class="input-row">
+              <input type="number" id="beamVelInput" value="5.89" step="any" min="0" placeholder="Ej. 5.89" />
+              <select id="beamVelUnit">
+                <option value="km_s" selected>km/seg</option>
+                <option value="cm_us">cm/&micro;seg</option>
+                <option value="in_us">pulg/&micro;seg</option>
+                <option value="mm_us">mm/&micro;seg</option>
+                <option value="m_s">m/s</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="beamDiamInput">Di&aacute;metro del transductor / cristal (D) <span class="label-hint">(f&oacute;rmula usa mm)</span></label>
+            <div class="input-row">
+              <input type="number" id="beamDiamInput" value="12.7" step="any" min="0.0001" placeholder="Ej. 12.7" />
+              <select id="beamDiamUnit">
+                <option value="mm" selected>mm</option>
+                <option value="in">pulg (in)</option>
+                <option value="cm">cm</option>
+              </select>
+            </div>
+            <div class="presets" id="beamDiamPresets">
+              <button type="button" class="preset-btn" data-val="6" data-unit="mm">6 mm</button>
+              <button type="button" class="preset-btn" data-val="10" data-unit="mm">10 mm</button>
+              <button type="button" class="preset-btn active" data-val="12.7" data-unit="mm">12.7 mm (&frac12;&Prime;)</button>
+              <button type="button" class="preset-btn" data-val="19.05" data-unit="mm">19.05 mm (&frac34;&Prime;)</button>
+              <button type="button" class="preset-btn" data-val="25.4" data-unit="mm">25.4 mm (1&Prime;)</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="beamFreqInput">Frecuencia del transductor (f) <span class="label-hint">(f&oacute;rmula usa MHz)</span></label>
+            <div class="input-row">
+              <input type="number" id="beamFreqInput" value="2.25" step="any" min="0.0001" placeholder="Ej. 2.25" />
+              <select id="beamFreqUnit">
+                <option value="MHz" selected>MHz</option>
+                <option value="kHz">kHz</option>
+                <option value="Hz">Hz</option>
+              </select>
+            </div>
+            <div class="presets" id="beamFreqPresets">
+              <button type="button" class="preset-btn" data-mhz="0.5">0.5 MHz</button>
+              <button type="button" class="preset-btn" data-mhz="1">1.0 MHz</button>
+              <button type="button" class="preset-btn active" data-mhz="2.25">2.25 MHz</button>
+              <button type="button" class="preset-btn" data-mhz="4">4.0 MHz</button>
+              <button type="button" class="preset-btn" data-mhz="5">5.0 MHz</button>
+              <button type="button" class="preset-btn" data-mhz="10">10 MHz</button>
+            </div>
+          </div>
+
+          <div class="info-note" id="beamModeNote">
+            <strong>Par&aacute;metros compartidos del haz:</strong> al cambiar entre <strong>Campo cercano (N)</strong> y <strong>Divergencia del haz</strong>, se conservan el di&aacute;metro (<strong>D</strong>), la frecuencia (<strong>f</strong>) y la velocidad (<strong>V</strong>) del transductor y material seleccionados.
+          </div>
+        </div>
       </section>
 
       <!-- PANEL DE RESULTADOS -->
@@ -1160,6 +1248,16 @@
         thetaDeg: "45",
         activeSlot: 2
       },
+      beamMode: {
+        matIndex: 1, // Acero 1020 (VL = 5.89 km/s)
+        wave: "longitudinal",
+        velocity: "5.89",
+        velocityUnit: "km_s",
+        diameter: "12.7",
+        diameterUnit: "mm",
+        freq: "2.25",
+        freqUnit: "MHz"
+      },
       lastResult: {
         lambdaM: null,
         freqHz: null,
@@ -1217,6 +1315,19 @@
       snellThetaField: document.getElementById("snellThetaField"),
       snellThetaInput: document.getElementById("snellThetaInput"),
       snellThetaPresets: document.getElementById("snellThetaPresets"),
+      beamFields: document.getElementById("beamFields"),
+      beamMatSelect: document.getElementById("beamMatSelect"),
+      btnBeamLong: document.getElementById("btnBeamLong"),
+      btnBeamShear: document.getElementById("btnBeamShear"),
+      beamShearAlert: document.getElementById("beamShearAlert"),
+      beamVelInput: document.getElementById("beamVelInput"),
+      beamVelUnit: document.getElementById("beamVelUnit"),
+      beamDiamInput: document.getElementById("beamDiamInput"),
+      beamDiamUnit: document.getElementById("beamDiamUnit"),
+      beamDiamPresets: document.getElementById("beamDiamPresets"),
+      beamFreqInput: document.getElementById("beamFreqInput"),
+      beamFreqUnit: document.getElementById("beamFreqUnit"),
+      beamFreqPresets: document.getElementById("beamFreqPresets"),
       materialSelect: document.getElementById("materialSelect"),
       btnLong: document.getElementById("btnLong"),
       btnShear: document.getElementById("btnShear"),
@@ -1270,6 +1381,7 @@
       el.mat2Select.innerHTML = "";
       el.snellMat1Select.innerHTML = "";
       el.snellMat2Select.innerHTML = "";
+      el.beamMatSelect.innerHTML = "";
 
       const noneOpt = document.createElement("option");
       noneOpt.value = "";
@@ -1307,6 +1419,11 @@
         optS2.value = String(idx);
         optS2.textContent = m.name;
         el.snellMat2Select.appendChild(optS2);
+
+        const optB = document.createElement("option");
+        optB.value = String(idx);
+        optB.textContent = m.name;
+        el.beamMatSelect.appendChild(optB);
       });
 
       const customOpt = document.createElement("option");
@@ -1334,6 +1451,11 @@
       customS2.textContent = "— Personalizado (V₂ manual) —";
       el.snellMat2Select.appendChild(customS2);
 
+      const customB = document.createElement("option");
+      customB.value = "custom";
+      customB.textContent = "— Personalizado (velocidad manual) —";
+      el.beamMatSelect.appendChild(customB);
+
       el.materialSelect.value = String(state.materialIndex);
       el.freqMaterialSelect.value = "";
       el.mat1Select.value = String(state.reflectionMode.mat1Index);
@@ -1346,6 +1468,13 @@
       el.snellV2Input.value = state.refractionMode.v2;
       el.snellAlphaInput.value = state.refractionMode.alphaDeg;
       el.snellThetaInput.value = state.refractionMode.thetaDeg;
+      el.beamMatSelect.value = String(state.beamMode.matIndex);
+      el.beamVelUnit.value = state.beamMode.velocityUnit;
+      el.beamVelInput.value = state.beamMode.velocity;
+      el.beamDiamUnit.value = state.beamMode.diameterUnit;
+      el.beamDiamInput.value = state.beamMode.diameter;
+      el.beamFreqUnit.value = state.beamMode.freqUnit;
+      el.beamFreqInput.value = state.beamMode.freq;
     }
 
     function getMaterialVelocityInUnit(mat, mode, unit) {
@@ -1732,6 +1861,69 @@
       updateSnellPresetHighlight();
     }
 
+    function diameterToMm(val, unit) {
+      switch (unit) {
+        case "mm": return val;
+        case "in": return val * 25.4;
+        case "cm": return val * 10;
+        default:   return val;
+      }
+    }
+
+    function applyBeamMaterial(value) {
+      if (value === "custom") {
+        state.beamMode.matIndex = "custom";
+        el.beamMatSelect.value = "custom";
+        el.btnBeamShear.disabled = false;
+        el.beamShearAlert.classList.remove("show");
+        highlightTableRow();
+        calculate();
+        return;
+      }
+
+      const idx = Number(value);
+      const mat = MATERIALS[idx];
+      if (!mat) return;
+
+      state.beamMode.matIndex = idx;
+      el.beamMatSelect.value = String(idx);
+
+      const hasShear = mat.vs_in !== null;
+      el.btnBeamShear.disabled = !hasShear;
+      if (!hasShear && state.beamMode.wave === "shear") {
+        state.beamMode.wave = "longitudinal";
+        el.beamShearAlert.classList.add("show");
+      } else {
+        el.beamShearAlert.classList.remove("show");
+      }
+
+      el.btnBeamLong.classList.toggle("active", state.beamMode.wave === "longitudinal");
+      el.btnBeamShear.classList.toggle("active", state.beamMode.wave === "shear");
+
+      const val = getMaterialVelocityInUnit(mat, state.beamMode.wave, el.beamVelUnit.value);
+      if (val !== null) {
+        el.beamVelInput.value = val;
+        state.beamMode.velocity = String(val);
+      }
+
+      highlightTableRow();
+      calculate();
+    }
+
+    function updateBeamPresetHighlights() {
+      const curDiamMm = diameterToMm(parseFloat(el.beamDiamInput.value), el.beamDiamUnit.value);
+      el.beamDiamPresets.querySelectorAll(".preset-btn").forEach((btn) => {
+        const targetMm = diameterToMm(parseFloat(btn.dataset.val), btn.dataset.unit);
+        btn.classList.toggle("active", isFinite(curDiamMm) && Math.abs(curDiamMm - targetMm) < 1e-4);
+      });
+
+      const fMhz = freqToHz(parseFloat(el.beamFreqInput.value), el.beamFreqUnit.value) / 1e6;
+      el.beamFreqPresets.querySelectorAll(".preset-btn").forEach((btn) => {
+        const target = parseFloat(btn.dataset.mhz);
+        btn.classList.toggle("active", isFinite(fMhz) && Math.abs(fMhz - target) < 1e-6);
+      });
+    }
+
     function saveCurrentModeInputs() {
       if (state.calcMode === "wavelength") {
         state.wavelengthMode.velocity = el.velocityInput.value;
@@ -1758,6 +1950,13 @@
         state.refractionMode.v2Unit = el.snellV2Unit.value;
         state.refractionMode.alphaDeg = el.snellAlphaInput.value;
         state.refractionMode.thetaDeg = el.snellThetaInput.value;
+      } else if (state.calcMode === "nearfield" || state.calcMode === "divergence") {
+        state.beamMode.velocity = el.beamVelInput.value;
+        state.beamMode.velocityUnit = el.beamVelUnit.value;
+        state.beamMode.diameter = el.beamDiamInput.value;
+        state.beamMode.diameterUnit = el.beamDiamUnit.value;
+        state.beamMode.freq = el.beamFreqInput.value;
+        state.beamMode.freqUnit = el.beamFreqUnit.value;
       }
     }
 
@@ -1815,7 +2014,9 @@
       else if (mode === "frequency") el.formulaBadge.innerHTML = "f = V / &lambda;";
       else if (mode === "velocity") el.formulaBadge.innerHTML = "V = &lambda; &middot; f";
       else if (mode === "reflection") el.formulaBadge.innerHTML = "%R = [(Z<sub>2</sub> &minus; Z<sub>1</sub>) / (Z<sub>2</sub> + Z<sub>1</sub>)]&sup2;";
-      else el.formulaBadge.innerHTML = "sen &alpha; / sen &theta; = V<sub>i</sub> / V<sub>2</sub>";
+      else if (mode === "refraction") el.formulaBadge.innerHTML = "sen &alpha; / sen &theta; = V<sub>i</sub> / V<sub>2</sub>";
+      else if (mode === "nearfield") el.formulaBadge.innerHTML = "N = D&sup2; &middot; f / (4 &middot; V)";
+      else el.formulaBadge.innerHTML = "&gamma; = Arc Sen [ 1.22 V / (D &middot; f) ]";
 
       // Toggle input fields cleanly per mode
       const isWavelength = mode === "wavelength";
@@ -1823,20 +2024,24 @@
       const isVelocity = mode === "velocity";
       const isReflection = mode === "reflection";
       const isRefraction = mode === "refraction";
+      const isNearfield = mode === "nearfield";
+      const isDivergence = mode === "divergence";
+      const isBeam = isNearfield || isDivergence;
 
       el.materialField.classList.toggle("hidden", !isWavelength);
       el.waveTypeField.classList.toggle("hidden", !isWavelength);
       el.materialMeta.classList.toggle("hidden", !isWavelength);
 
-      el.velocityField.classList.toggle("hidden", isVelocity || isReflection || isRefraction);
-      el.wavelengthField.classList.toggle("hidden", isWavelength || isReflection || isRefraction);
-      el.freqField.classList.toggle("hidden", isFrequency || isReflection || isRefraction);
+      el.velocityField.classList.toggle("hidden", isVelocity || isReflection || isRefraction || isBeam);
+      el.wavelengthField.classList.toggle("hidden", isWavelength || isReflection || isRefraction || isBeam);
+      el.freqField.classList.toggle("hidden", isFrequency || isReflection || isRefraction || isBeam);
 
       el.freqModeHelper.classList.toggle("hidden", !isFrequency);
       el.velocityModeNote.classList.toggle("hidden", !isVelocity);
       el.reflectionFields.classList.toggle("hidden", !isReflection);
       el.refractionFields.classList.toggle("hidden", !isRefraction);
-      el.btnClear.classList.toggle("hidden", isWavelength || isReflection || isRefraction);
+      el.beamFields.classList.toggle("hidden", !isBeam);
+      el.btnClear.classList.toggle("hidden", isWavelength || isReflection || isRefraction || isBeam);
 
       // Restore per-mode inputs
       if (isWavelength) {
@@ -1881,7 +2086,7 @@
         el.z1Input.value = state.reflectionMode.z1;
         el.z2Input.value = state.reflectionMode.z2;
         el.customTag.textContent = "Impedancia acústica";
-      } else {
+      } else if (isRefraction) {
         el.inputPanelTitle.textContent = "Ley de Snell (Vᵢ → V₂)";
         el.snellMat1Select.value = String(state.refractionMode.mat1Index);
         el.snellMat2Select.value = String(state.refractionMode.mat2Index);
@@ -1906,6 +2111,25 @@
           el.btnSnell2Shear.disabled = false;
         }
         el.customTag.textContent = "Ley de Snell";
+      } else {
+        el.inputPanelTitle.textContent = isNearfield
+          ? "Campo cercano — Parámetros del haz (D, f, V)"
+          : "Divergencia del haz — Parámetros del haz (D, f, V)";
+        el.beamMatSelect.value = String(state.beamMode.matIndex);
+        el.beamVelUnit.value = state.beamMode.velocityUnit;
+        el.beamVelInput.value = state.beamMode.velocity;
+        el.beamDiamUnit.value = state.beamMode.diameterUnit;
+        el.beamDiamInput.value = state.beamMode.diameter;
+        el.beamFreqUnit.value = state.beamMode.freqUnit;
+        el.beamFreqInput.value = state.beamMode.freq;
+        el.btnBeamLong.classList.toggle("active", state.beamMode.wave === "longitudinal");
+        el.btnBeamShear.classList.toggle("active", state.beamMode.wave === "shear");
+        if (state.beamMode.matIndex !== "custom") {
+          el.btnBeamShear.disabled = MATERIALS[state.beamMode.matIndex].vs_in === null;
+        } else {
+          el.btnBeamShear.disabled = false;
+        }
+        el.customTag.textContent = isNearfield ? "Zona de Fresnel (N)" : "Perfil del haz (Arc Sen)";
       }
 
       // Result card layout configuration
@@ -1964,13 +2188,40 @@
         el.box4.classList.add("sensitivity");
         el.waveHeaderTitle.innerHTML = "Diagrama de interfaz ac&uacute;stica (Z<sub>1</sub> &rarr; Z<sub>2</sub>)";
         updateReflectionTableHint();
-      } else {
+      } else if (isRefraction) {
         el.waveHeaderTitle.innerHTML = "Diagrama de refracci&oacute;n &mdash; Ley de Snell (&alpha; &rarr; &theta;)";
         updateSnellSubModeUI();
+      } else if (isNearfield) {
+        el.resHeroLabel.textContent = "Campo cercano (N)";
+        el.resHeroSep.innerHTML = "&equiv;";
+        el.resPrimaryUnit1.textContent = "mm";
+        el.resPrimaryUnit2.textContent = "pulg (in)";
+        el.box1Label.textContent = "En centímetros (cm)";
+        el.box2Label.innerHTML = "Longitud de onda (&lambda; = V / f)";
+        el.box3Label.textContent = "Zona de campo lejano (3N)";
+        el.box4Label.textContent = "Divergencia del haz (Arc Sen)";
+        el.box3.classList.add("sensitivity");
+        el.box4.classList.add("sensitivity");
+        el.waveHeaderTitle.textContent = "Perfil del haz ultrasónico — Campo cercano (N) y divergencia";
+        el.tableTitle.textContent = "Tabla de Propiedades Acústicas (haz clic en una fila para cargar su velocidad V)";
+      } else {
+        el.resHeroLabel.textContent = "Divergencia del haz (Arc Sen)";
+        el.resHeroSep.innerHTML = "&nbsp;|&nbsp;";
+        el.resPrimaryUnit1.textContent = "Semiángulo (γ)";
+        el.resPrimaryUnit2.textContent = "Ángulo total (2γ)";
+        el.box1Label.innerHTML = "Argumento del seno [ 1.22&middot;V / (D&middot;f) ]";
+        el.box2Label.innerHTML = "Longitud de onda (&lambda; = V / f)";
+        el.box3Label.textContent = "Campo cercano (N)";
+        el.box4Label.innerHTML = "Relaci&oacute;n di&aacute;metro / onda (D / &lambda;)";
+        el.box3.classList.add("sensitivity");
+        el.box4.classList.add("sensitivity");
+        el.waveHeaderTitle.textContent = "Perfil del haz ultrasónico — Divergencia en campo lejano";
+        el.tableTitle.textContent = "Tabla de Propiedades Acústicas (haz clic en una fila para cargar su velocidad V)";
       }
 
       updatePresetHighlight();
       updateWavelengthPresetHighlight();
+      updateBeamPresetHighlights();
       calculate();
 
       if (!options.force && isFrequency && !el.velocityInput.value) {
@@ -2204,6 +2455,88 @@
         return;
       }
 
+      if (state.calcMode === "nearfield" || state.calcMode === "divergence") {
+        const bmName = state.beamMode.matIndex === "custom" ? "Personalizado" : MATERIALS[state.beamMode.matIndex].name;
+        const bmWave = state.beamMode.wave === "longitudinal" ? "Onda Longitudinal" : "Onda de Corte";
+        el.modeSummary.textContent = `${bmName} · ${bmWave}`;
+
+        const vRaw = parseFloat(el.beamVelInput.value);
+        const dRaw = parseFloat(el.beamDiamInput.value);
+        const fRaw = parseFloat(el.beamFreqInput.value);
+        const vUnit = el.beamVelUnit.value;
+        const dUnit = el.beamDiamUnit.value;
+        const fUnit = el.beamFreqUnit.value;
+
+        if (!isFinite(vRaw) || vRaw <= 0 || !isFinite(dRaw) || dRaw <= 0 || !isFinite(fRaw) || fRaw <= 0) {
+          clearResults("Ingresa un di&aacute;metro (D), frecuencia (f) y velocidad (V) v&aacute;lidos mayores que cero.");
+          drawBeamDiagram(null, null, null, null, state.calcMode);
+          return;
+        }
+
+        const vMs = velocityToMetersPerSec(vRaw, vUnit);
+        const vKmS = vMs / 1000;
+        const dMm = diameterToMm(dRaw, dUnit);
+        const fHz = freqToHz(fRaw, fUnit);
+        const fMhz = fHz / 1e6;
+
+        const dSq = dMm * dMm;
+        const nMm = (dSq * fMhz) / (4 * vKmS);
+        const nIn = nMm / 25.4;
+        const nCm = nMm / 10;
+        const lambdaMm = vKmS / fMhz;
+        const lambdaIn = lambdaMm / 25.4;
+        const ratioDL = dMm / lambdaMm;
+
+        const sinArg = (1.22 * vKmS) / (dMm * fMhz);
+        const gammaDeg = sinArg <= 1 ? Math.asin(sinArg) * (180 / Math.PI) : null;
+        const fullAngleDeg = gammaDeg !== null ? gammaDeg * 2 : null;
+
+        if (state.calcMode === "nearfield") {
+          el.resPrimary1.textContent = fmt(nMm, 3);
+          el.resPrimary2.textContent = fmt(nIn, 4);
+          el.box1Val.textContent = `${fmt(nCm, 3)} cm`;
+          el.box2Val.textContent = `${fmt(lambdaMm, 3)} mm · ${fmt(lambdaIn, 4)} pulg`;
+          el.box3Val.textContent = `${fmt(nMm * 3, 2)} mm · ${fmt(nIn * 3, 3)} pulg`;
+          el.box4Val.textContent = gammaDeg !== null ? `${fmt(gammaDeg, 2)}° (2γ = ${fmt(fullAngleDeg, 2)}°)` : "Omnidireccional (arg > 1)";
+
+          el.stepsBox.innerHTML = `
+            <div><strong>Fórmula:</strong> Campo cercano (mm) = [ D&sup2; (mm) &times; f (MHz) ] / [ 4 &middot; V (km/seg) ]</div>
+            <div><strong>Datos:</strong> D = ${fmt(dMm, 3)} mm &nbsp;|&nbsp; f = ${fmt(fMhz, 4)} MHz &nbsp;|&nbsp; V = ${fmt(vKmS, 4)} km/seg</div>
+            <div><strong>Sustitución:</strong> N = (${fmt(dMm, 3)}&sup2; &times; ${fmt(fMhz, 4)}) / (4 &times; ${fmt(vKmS, 4)}) = ${fmt(dSq * fMhz, 3)} / ${fmt(4 * vKmS, 4)} = <strong>${fmt(nMm, 3)} mm</strong></div>
+            <div><strong>Equivalencias:</strong> N = <strong>${fmt(nMm, 3)} mm</strong> = <strong>${fmt(nIn, 4)} pulg</strong> = ${fmt(nCm, 3)} cm &nbsp;|&nbsp; &lambda; = ${fmt(lambdaMm, 3)} mm</div>
+          `;
+        } else {
+          el.box1Val.textContent = fmt(sinArg, 5);
+          el.box2Val.textContent = `${fmt(lambdaMm, 3)} mm · ${fmt(lambdaIn, 4)} pulg`;
+          el.box3Val.textContent = `${fmt(nMm, 2)} mm · ${fmt(nIn, 3)} pulg`;
+          el.box4Val.textContent = `${fmt(ratioDL, 2)}×`;
+
+          if (gammaDeg === null) {
+            el.resPrimary1.textContent = "Arg > 1";
+            el.resPrimary2.textContent = "Sin haz";
+            el.stepsBox.innerHTML = `
+              <div><strong>Fórmula:</strong> Divergencia del haz = Arc Sen [ 1.22 &middot; V (km/seg) / (D (mm) &times; f (MHz)) ]</div>
+              <div><strong>Datos:</strong> V = ${fmt(vKmS, 4)} km/seg &nbsp;|&nbsp; D = ${fmt(dMm, 3)} mm &nbsp;|&nbsp; f = ${fmt(fMhz, 4)} MHz</div>
+              <div><strong>Argumento:</strong> (1.22 &times; ${fmt(vKmS, 4)}) / (${fmt(dMm, 3)} &times; ${fmt(fMhz, 4)}) = ${fmt(1.22 * vKmS, 4)} / ${fmt(dMm * fMhz, 4)} = <strong>${fmt(sinArg, 4)} &gt; 1</strong></div>
+              <div><strong>Aviso:</strong> El argumento supera 1 (D &lt; 1.22&lambda;): no existe un haz direccional (el haz se abre omnidireccionalmente). Aumenta el di&aacute;metro D o la frecuencia f.</div>
+            `;
+          } else {
+            el.resPrimary1.textContent = `${fmt(gammaDeg, 2)}°`;
+            el.resPrimary2.textContent = `${fmt(fullAngleDeg, 2)}°`;
+            el.stepsBox.innerHTML = `
+              <div><strong>Fórmula:</strong> Divergencia del haz = Arc Sen [ 1.22 &middot; V (km/seg) / (D (mm) &times; f (MHz)) ]</div>
+              <div><strong>Datos:</strong> V = ${fmt(vKmS, 4)} km/seg &nbsp;|&nbsp; D = ${fmt(dMm, 3)} mm &nbsp;|&nbsp; f = ${fmt(fMhz, 4)} MHz</div>
+              <div><strong>Sustitución:</strong> Arc Sen [ (1.22 &times; ${fmt(vKmS, 4)}) / (${fmt(dMm, 3)} &times; ${fmt(fMhz, 4)}) ] = Arc Sen [ ${fmt(1.22 * vKmS, 4)} / ${fmt(dMm * fMhz, 4)} ] = Arc Sen(${fmt(sinArg, 5)})</div>
+              <div><strong>Resultado:</strong> Semi&aacute;ngulo &gamma; = <strong>${fmt(gammaDeg, 2)}&deg;</strong> &nbsp;|&nbsp; &Aacute;ngulo total del haz (2&gamma;) = <strong>${fmt(fullAngleDeg, 2)}&deg;</strong></div>
+            `;
+          }
+        }
+
+        highlightTableRow();
+        drawBeamDiagram(dMm, nMm, gammaDeg, sinArg, state.calcMode);
+        return;
+      }
+
       // state.calcMode === "refraction" (Ley de Snell)
       const solveFor = state.refractionMode.solveFor;
       const sm1Name = state.refractionMode.mat1Index === "custom" ? "Manual Vᵢ" : MATERIALS[state.refractionMode.mat1Index].name;
@@ -2414,6 +2747,166 @@
         highlightTableRow();
         drawSnellDiagram(alphaDeg, angleRaw, "ok", sm1Name, sm2Name);
       }
+    }
+
+    function drawBeamDiagram(dMm, nMm, gammaDeg, sinArg, activeMode) {
+      const canvas = el.waveCanvas;
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      const width = Math.max(300, Math.round(rect.width));
+      const height = 110;
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      const ctx = canvas.getContext("2d");
+      ctx.scale(dpr, dpr);
+
+      ctx.clearRect(0, 0, width, height);
+
+      const midY = Math.round(height * 0.52);
+      const txX = 24;
+      const txW = 14;
+      const startX = txX + txW;
+
+      if (dMm === null || nMm === null || !isFinite(nMm)) {
+        el.waveScaleLabel.textContent = "";
+        return;
+      }
+
+      const isNear = activeMode === "nearfield";
+      const halfD = Math.max(10, Math.min(20, 9 + Math.log10(Math.max(1, dMm)) * 7));
+      const nearEndX = Math.round(startX + (width - startX - 24) * 0.42);
+      const farEndX = width - 16;
+
+      // Central acoustic axis
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.32)";
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.moveTo(startX, midY);
+      ctx.lineTo(farEndX, midY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Transducer block
+      ctx.fillStyle = "#334155";
+      ctx.strokeStyle = "#94a3b8";
+      ctx.lineWidth = 1.4;
+      ctx.fillRect(txX, midY - halfD - 4, txW, (halfD + 4) * 2);
+      ctx.strokeRect(txX, midY - halfD - 4, txW, (halfD + 4) * 2);
+
+      // Crystal face
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(startX, midY - halfD);
+      ctx.lineTo(startX, midY + halfD);
+      ctx.stroke();
+
+      // D label
+      ctx.font = "600 10px ui-monospace, monospace";
+      ctx.fillStyle = "#cbd5e1";
+      ctx.textAlign = "center";
+      ctx.fillText("D", txX - 10, midY + 3);
+
+      // Near field zone (Fresnel)
+      ctx.fillStyle = isNear ? "rgba(56, 189, 248, 0.18)" : "rgba(56, 189, 248, 0.09)";
+      ctx.beginPath();
+      ctx.moveTo(startX, midY - halfD);
+      ctx.lineTo(nearEndX, midY - halfD * 0.85);
+      ctx.lineTo(nearEndX, midY + halfD * 0.85);
+      ctx.lineTo(startX, midY + halfD);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = isNear ? "#38bdf8" : "rgba(56, 189, 248, 0.6)";
+      ctx.lineWidth = isNear ? 2.1 : 1.5;
+      ctx.beginPath();
+      ctx.moveTo(startX, midY - halfD);
+      ctx.lineTo(nearEndX, midY - halfD * 0.85);
+      ctx.moveTo(startX, midY + halfD);
+      ctx.lineTo(nearEndX, midY + halfD * 0.85);
+      ctx.stroke();
+
+      // Vertical boundary at N
+      ctx.strokeStyle = isNear ? "#38bdf8" : "rgba(148, 163, 184, 0.5)";
+      ctx.lineWidth = isNear ? 1.6 : 1.2;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(nearEndX, 14);
+      ctx.lineTo(nearEndX, height - 12);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Far field cone (Fraunhofer)
+      const farDx = farEndX - nearEndX;
+      const visualDeg = gammaDeg !== null ? Math.max(4, Math.min(42, gammaDeg)) : 44;
+      const tanVis = Math.tan((visualDeg * Math.PI) / 180);
+      const maxSpread = midY - 12;
+      const farHalfH = Math.min(maxSpread, halfD * 0.85 + farDx * tanVis * 0.55);
+
+      const farFill = gammaDeg === null
+        ? "rgba(251, 191, 36, 0.13)"
+        : (!isNear ? "rgba(52, 211, 153, 0.18)" : "rgba(52, 211, 153, 0.09)");
+      const farStroke = gammaDeg === null
+        ? "#fbbf24"
+        : (!isNear ? "#34d399" : "rgba(52, 211, 153, 0.65)");
+
+      ctx.fillStyle = farFill;
+      ctx.beginPath();
+      ctx.moveTo(nearEndX, midY - halfD * 0.85);
+      ctx.lineTo(farEndX, midY - farHalfH);
+      ctx.lineTo(farEndX, midY + farHalfH);
+      ctx.lineTo(nearEndX, midY + halfD * 0.85);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = farStroke;
+      ctx.lineWidth = !isNear ? 2.1 : 1.5;
+      ctx.beginPath();
+      ctx.moveTo(nearEndX, midY - halfD * 0.85);
+      ctx.lineTo(farEndX, midY - farHalfH);
+      ctx.moveTo(nearEndX, midY + halfD * 0.85);
+      ctx.lineTo(farEndX, midY + farHalfH);
+      ctx.stroke();
+
+      // N bracket at bottom
+      const brY = height - 10;
+      ctx.strokeStyle = isNear ? "#38bdf8" : "#94a3b8";
+      ctx.fillStyle = isNear ? "#38bdf8" : "#94a3b8";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(startX, brY);
+      ctx.lineTo(nearEndX, brY);
+      ctx.moveTo(startX, brY - 4);
+      ctx.lineTo(startX, brY + 2);
+      ctx.moveTo(nearEndX, brY - 4);
+      ctx.lineTo(nearEndX, brY + 2);
+      ctx.stroke();
+
+      ctx.font = "600 10.5px ui-monospace, monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(`N = ${fmt(nMm, 2)} mm`, (startX + nearEndX) / 2, 13);
+
+      // Angle / Far-field label
+      ctx.textAlign = "left";
+      if (gammaDeg === null) {
+        ctx.fillStyle = "#fbbf24";
+        ctx.fillText("Sin haz direccional (arg > 1)", nearEndX + 8, 13);
+        el.waveScaleLabel.textContent = `N = ${fmt(nMm, 2)} mm · arg = ${fmt(sinArg, 3)} > 1`;
+      } else {
+        ctx.fillStyle = !isNear ? "#34d399" : "#94a3b8";
+        ctx.fillText(`γ = ${fmt(gammaDeg, 2)}° (2γ = ${fmt(gammaDeg * 2, 2)}°)`, nearEndX + 8, 13);
+        el.waveScaleLabel.textContent = isNear
+          ? `N = ${fmt(nMm, 2)} mm · γ = ${fmt(gammaDeg, 2)}°`
+          : `γ = ${fmt(gammaDeg, 2)}° · 2γ = ${fmt(gammaDeg * 2, 2)}°`;
+      }
+
+      // Zone captions
+      ctx.font = "600 10px system-ui, sans-serif";
+      ctx.fillStyle = "rgba(203, 213, 225, 0.72)";
+      ctx.textAlign = "center";
+      ctx.fillText("Campo cercano", (startX + nearEndX) / 2, midY + 3);
+      ctx.fillText("Campo lejano", (nearEndX + farEndX) / 2, midY + 3);
     }
 
     function drawSnellDiagram(alphaDeg, thetaDeg, status, m1Name, m2Name) {
@@ -2745,6 +3238,9 @@
         }
         return state.refractionMode.mat1Index === idx || state.refractionMode.mat2Index === idx;
       }
+      if (state.calcMode === "nearfield" || state.calcMode === "divergence") {
+        return state.beamMode.matIndex === idx;
+      }
       return !state.customVelocity && idx === state.materialIndex;
     }
 
@@ -2781,6 +3277,10 @@
             applySnellMaterial(slot, idx);
             return;
           }
+          if (state.calcMode === "nearfield" || state.calcMode === "divergence") {
+            applyBeamMaterial(idx);
+            return;
+          }
           state.materialIndex = idx;
           el.materialSelect.value = String(idx);
           if (state.calcMode === "velocity") {
@@ -2805,6 +3305,114 @@
       const btn = e.target.closest(".mode-btn");
       if (!btn) return;
       setCalcMode(btn.dataset.mode);
+    });
+
+    el.beamMatSelect.addEventListener("change", () => {
+      applyBeamMaterial(el.beamMatSelect.value);
+    });
+
+    el.btnBeamLong.addEventListener("click", () => {
+      state.beamMode.wave = "longitudinal";
+      el.btnBeamLong.classList.add("active");
+      el.btnBeamShear.classList.remove("active");
+      el.beamShearAlert.classList.remove("show");
+      if (state.beamMode.matIndex !== "custom") {
+        applyBeamMaterial(state.beamMode.matIndex);
+      } else {
+        calculate();
+      }
+    });
+
+    el.btnBeamShear.addEventListener("click", () => {
+      if (el.btnBeamShear.disabled) return;
+      state.beamMode.wave = "shear";
+      el.btnBeamShear.classList.add("active");
+      el.btnBeamLong.classList.remove("active");
+      if (state.beamMode.matIndex !== "custom") {
+        applyBeamMaterial(state.beamMode.matIndex);
+      } else {
+        calculate();
+      }
+    });
+
+    el.beamVelInput.addEventListener("input", () => {
+      state.beamMode.matIndex = "custom";
+      state.beamMode.velocity = el.beamVelInput.value;
+      el.beamMatSelect.value = "custom";
+      el.btnBeamShear.disabled = false;
+      el.beamShearAlert.classList.remove("show");
+      highlightTableRow();
+      calculate();
+    });
+
+    el.beamVelUnit.addEventListener("change", () => {
+      const prevUnit = state.beamMode.velocityUnit;
+      const nextUnit = el.beamVelUnit.value;
+      state.beamMode.velocityUnit = nextUnit;
+      if (state.beamMode.matIndex !== "custom") {
+        applyBeamMaterial(state.beamMode.matIndex);
+      } else {
+        const prevVal = parseFloat(el.beamVelInput.value);
+        if (isFinite(prevVal) && prevVal > 0) {
+          const vMs = velocityToMetersPerSec(prevVal, prevUnit);
+          let converted = prevVal;
+          if (nextUnit === "km_s") converted = vMs / 1000;
+          else if (nextUnit === "cm_us") converted = vMs / 1e4;
+          else if (nextUnit === "in_us") converted = vMs / (0.0254 * 1e6);
+          else if (nextUnit === "mm_us") converted = vMs / 1e3;
+          else if (nextUnit === "m_s") converted = vMs;
+          el.beamVelInput.value = Number(converted.toFixed(5));
+          state.beamMode.velocity = el.beamVelInput.value;
+        }
+        calculate();
+      }
+    });
+
+    el.beamDiamInput.addEventListener("input", () => {
+      state.beamMode.diameter = el.beamDiamInput.value;
+      updateBeamPresetHighlights();
+      calculate();
+    });
+
+    el.beamDiamUnit.addEventListener("change", () => {
+      state.beamMode.diameterUnit = el.beamDiamUnit.value;
+      updateBeamPresetHighlights();
+      calculate();
+    });
+
+    el.beamDiamPresets.addEventListener("click", (e) => {
+      const btn = e.target.closest(".preset-btn");
+      if (!btn) return;
+      el.beamDiamUnit.value = btn.dataset.unit;
+      el.beamDiamInput.value = btn.dataset.val;
+      state.beamMode.diameter = btn.dataset.val;
+      state.beamMode.diameterUnit = btn.dataset.unit;
+      updateBeamPresetHighlights();
+      calculate();
+    });
+
+    el.beamFreqInput.addEventListener("input", () => {
+      state.beamMode.freq = el.beamFreqInput.value;
+      updateBeamPresetHighlights();
+      calculate();
+    });
+
+    el.beamFreqUnit.addEventListener("change", () => {
+      state.beamMode.freqUnit = el.beamFreqUnit.value;
+      updateBeamPresetHighlights();
+      calculate();
+    });
+
+    el.beamFreqPresets.addEventListener("click", (e) => {
+      const btn = e.target.closest(".preset-btn");
+      if (!btn) return;
+      const mhz = btn.dataset.mhz;
+      el.beamFreqUnit.value = "MHz";
+      el.beamFreqInput.value = mhz;
+      state.beamMode.freq = mhz;
+      state.beamMode.freqUnit = "MHz";
+      updateBeamPresetHighlights();
+      calculate();
     });
 
     el.btnSolveTheta.addEventListener("click", () => {
