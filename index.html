@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Calculadora de Ultrasonido (UT) — Longitud de Onda, Frecuencia, Velocidad y %R</title>
+  <title>Calculadora de Ultrasonido (UT) — &lambda;, f, V, %R y Ley de Snell</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -77,7 +77,7 @@
 
     .mode-switcher {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(5, 1fr);
       gap: 10px;
     }
 
@@ -85,7 +85,7 @@
       .mode-switcher { grid-template-columns: repeat(2, 1fr); }
     }
 
-    @media (max-width: 540px) {
+    @media (max-width: 520px) {
       .mode-switcher { grid-template-columns: 1fr; }
     }
 
@@ -130,14 +130,15 @@
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 12px 16px;
+      padding: 11px 13px;
       color: var(--muted);
       cursor: pointer;
       text-align: left;
       display: flex;
-      align-items: center;
+      flex-direction: column;
+      align-items: flex-start;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
       transition: all 0.16s ease;
     }
 
@@ -430,6 +431,16 @@
       border: 1px solid var(--border);
     }
 
+    .segmented.segmented-4 {
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    @media (max-width: 520px) {
+      .segmented.segmented-4 {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
     .segmented button {
       background: transparent;
       color: var(--muted);
@@ -696,7 +707,7 @@
     <header>
       <div class="title-group">
         <h1>Calculadora de Ondas Ultras&oacute;nicas (UT)</h1>
-        <p>Ensayos No Destructivos por Ultrasonido &middot; &lambda;, f, V y %R &middot; Tabla de Propiedades Ac&uacute;sticas</p>
+        <p>Ensayos No Destructivos por Ultrasonido &middot; &lambda;, f, V, %R y Ley de Snell &middot; Tabla Ac&uacute;stica</p>
       </div>
       <div class="formula-badge" id="formulaBadge">&lambda; = V / f</div>
     </header>
@@ -728,7 +739,14 @@
           <span class="mode-title">Reflexi&oacute;n (%R)</span>
           <span class="mode-sub">Impedancia Z<sub>1</sub> y Z<sub>2</sub></span>
         </div>
-        <span class="mode-eq">%R = [(Z<sub>2</sub>&minus;Z<sub>1</sub>)/(Z<sub>2</sub>+Z<sub>1</sub>)]&sup2;</span>
+        <span class="mode-eq">[(Z<sub>2</sub>&minus;Z<sub>1</sub>)/(Z<sub>2</sub>+Z<sub>1</sub>)]&sup2;</span>
+      </button>
+      <button type="button" class="mode-btn" data-mode="refraction" role="tab" aria-selected="false">
+        <div>
+          <span class="mode-title">Ley de Snell</span>
+          <span class="mode-sub">Refracci&oacute;n (&alpha;, &theta;, V<sub>i</sub>, V<sub>2</sub>)</span>
+        </div>
+        <span class="mode-eq">sen &alpha; / sen &theta; = V<sub>i</sub> / V<sub>2</sub></span>
       </button>
     </div>
 
@@ -875,6 +893,92 @@
 
           <div class="info-note">
             <strong>Interfaz ac&uacute;stica:</strong> selecciona los dos materiales para cargar sus impedancias <strong>Z<sub>1</sub></strong> y <strong>Z<sub>2</sub></strong> desde la tabla (o escr&iacute;belas manualmente). Se calcula el porcentaje de energ&iacute;a reflejada (<strong>%R</strong>) y transmitida (<strong>%T = 100% &minus; %R</strong>).
+          </div>
+        </div>
+
+        <div class="hidden" id="refractionFields">
+          <div class="field">
+            <label>&iquest;Qu&eacute; variable deseas despejar?</label>
+            <div class="segmented segmented-4">
+              <button type="button" id="btnSolveTheta" class="active">&Aacute;ngulo &theta;</button>
+              <button type="button" id="btnSolveAlpha">&Aacute;ngulo &alpha;</button>
+              <button type="button" id="btnSolveV2">Vel. V<sub>2</sub></button>
+              <button type="button" id="btnSolveV1">Vel. V<sub>i</sub></button>
+            </div>
+          </div>
+
+          <div class="field" id="snellMat1Field">
+            <label for="snellMat1Select">Material 1 &mdash; Medio incidente (V<sub>i</sub>)</label>
+            <div class="optional-picker-row">
+              <select id="snellMat1Select"></select>
+              <div class="segmented" style="min-width: 145px;">
+                <button type="button" id="btnSnell1Long" class="active" title="Onda Longitudinal">Long. (V<sub>L</sub>)</button>
+                <button type="button" id="btnSnell1Shear" title="Onda de Corte / Transversal">Corte (V<sub>S</sub>)</button>
+              </div>
+            </div>
+            <div class="input-row" style="margin-top: 8px;">
+              <input type="number" id="snellV1Input" step="any" min="0" placeholder="Velocidad incidente Vi" />
+              <select id="snellV1Unit">
+                <option value="km_s" selected>km/seg</option>
+                <option value="cm_us">cm/&micro;seg</option>
+                <option value="in_us">pulg/&micro;seg</option>
+                <option value="m_s">m/s</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="swap-row" id="snellSwapRow">
+            <button type="button" id="btnSwapSnell" class="swap-btn">&#8645; Intercambiar Material 1 &harr; Material 2</button>
+          </div>
+
+          <div class="field" id="snellMat2Field">
+            <label for="snellMat2Select">Material 2 &mdash; Medio refractado (V<sub>2</sub>)</label>
+            <div class="optional-picker-row">
+              <select id="snellMat2Select"></select>
+              <div class="segmented" style="min-width: 145px;">
+                <button type="button" id="btnSnell2Long" title="Onda Longitudinal">Long. (V<sub>L</sub>)</button>
+                <button type="button" id="btnSnell2Shear" class="active" title="Onda de Corte / Transversal">Corte (V<sub>S</sub>)</button>
+              </div>
+            </div>
+            <div class="input-row" style="margin-top: 8px;">
+              <input type="number" id="snellV2Input" step="any" min="0" placeholder="Velocidad refractada V2" />
+              <select id="snellV2Unit">
+                <option value="km_s" selected>km/seg</option>
+                <option value="cm_us">cm/&micro;seg</option>
+                <option value="in_us">pulg/&micro;seg</option>
+                <option value="m_s">m/s</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field" id="snellAlphaField">
+            <label for="snellAlphaInput">&Aacute;ngulo incidente (&alpha;) <span class="label-hint">(en grados, 0&deg; a 90&deg;)</span></label>
+            <div class="input-row">
+              <input type="number" id="snellAlphaInput" value="30" step="any" min="0" max="90" placeholder="Ej. 30" />
+              <div class="z-unit-badge">grados (&deg;)</div>
+            </div>
+            <div class="presets" id="snellAlphaPresets">
+              <button type="button" class="preset-btn" data-deg="15">15&deg;</button>
+              <button type="button" class="preset-btn" data-deg="20">20&deg;</button>
+              <button type="button" class="preset-btn active" data-deg="30">30&deg;</button>
+              <button type="button" class="preset-btn" data-deg="45">45&deg;</button>
+              <button type="button" class="preset-btn" data-deg="60">60&deg;</button>
+              <button type="button" class="preset-btn" data-deg="70">70&deg;</button>
+            </div>
+          </div>
+
+          <div class="field hidden" id="snellThetaField">
+            <label for="snellThetaInput">&Aacute;ngulo refractado (&theta;) <span class="label-hint">(en grados, 0&deg; a 90&deg;)</span></label>
+            <div class="input-row">
+              <input type="number" id="snellThetaInput" value="45" step="any" min="0" max="90" placeholder="Ej. 45" />
+              <div class="z-unit-badge">grados (&deg;)</div>
+            </div>
+            <div class="presets" id="snellThetaPresets">
+              <button type="button" class="preset-btn" data-deg="30">30&deg;</button>
+              <button type="button" class="preset-btn active" data-deg="45">45&deg;</button>
+              <button type="button" class="preset-btn" data-deg="60">60&deg;</button>
+              <button type="button" class="preset-btn" data-deg="70">70&deg;</button>
+            </div>
           </div>
         </div>
       </section>
@@ -1042,6 +1146,20 @@
         z2: "4.541",
         activeSlot: 2
       },
+      refractionMode: {
+        solveFor: "theta", // 'theta' | 'alpha' | 'v2' | 'v1'
+        mat1Index: 19, // Lucita (VL = 2.68 km/s)
+        wave1: "longitudinal",
+        v1: "2.68",
+        v1Unit: "km_s",
+        mat2Index: 1, // Acero 1020 (VS = 3.24 km/s)
+        wave2: "shear",
+        v2: "3.24",
+        v2Unit: "km_s",
+        alphaDeg: "30",
+        thetaDeg: "45",
+        activeSlot: 2
+      },
       lastResult: {
         lambdaM: null,
         freqHz: null,
@@ -1074,6 +1192,31 @@
       z1Alert: document.getElementById("z1Alert"),
       z2Alert: document.getElementById("z2Alert"),
       btnSwapZ: document.getElementById("btnSwapZ"),
+      refractionFields: document.getElementById("refractionFields"),
+      btnSolveTheta: document.getElementById("btnSolveTheta"),
+      btnSolveAlpha: document.getElementById("btnSolveAlpha"),
+      btnSolveV2: document.getElementById("btnSolveV2"),
+      btnSolveV1: document.getElementById("btnSolveV1"),
+      snellMat1Field: document.getElementById("snellMat1Field"),
+      snellSwapRow: document.getElementById("snellSwapRow"),
+      snellMat2Field: document.getElementById("snellMat2Field"),
+      snellMat1Select: document.getElementById("snellMat1Select"),
+      btnSnell1Long: document.getElementById("btnSnell1Long"),
+      btnSnell1Shear: document.getElementById("btnSnell1Shear"),
+      snellV1Input: document.getElementById("snellV1Input"),
+      snellV1Unit: document.getElementById("snellV1Unit"),
+      btnSwapSnell: document.getElementById("btnSwapSnell"),
+      snellMat2Select: document.getElementById("snellMat2Select"),
+      btnSnell2Long: document.getElementById("btnSnell2Long"),
+      btnSnell2Shear: document.getElementById("btnSnell2Shear"),
+      snellV2Input: document.getElementById("snellV2Input"),
+      snellV2Unit: document.getElementById("snellV2Unit"),
+      snellAlphaField: document.getElementById("snellAlphaField"),
+      snellAlphaInput: document.getElementById("snellAlphaInput"),
+      snellAlphaPresets: document.getElementById("snellAlphaPresets"),
+      snellThetaField: document.getElementById("snellThetaField"),
+      snellThetaInput: document.getElementById("snellThetaInput"),
+      snellThetaPresets: document.getElementById("snellThetaPresets"),
       materialSelect: document.getElementById("materialSelect"),
       btnLong: document.getElementById("btnLong"),
       btnShear: document.getElementById("btnShear"),
@@ -1125,6 +1268,8 @@
       el.freqMaterialSelect.innerHTML = "";
       el.mat1Select.innerHTML = "";
       el.mat2Select.innerHTML = "";
+      el.snellMat1Select.innerHTML = "";
+      el.snellMat2Select.innerHTML = "";
 
       const noneOpt = document.createElement("option");
       noneOpt.value = "";
@@ -1152,6 +1297,16 @@
         optZ2.value = String(idx);
         optZ2.textContent = zLabel;
         el.mat2Select.appendChild(optZ2);
+
+        const optS1 = document.createElement("option");
+        optS1.value = String(idx);
+        optS1.textContent = m.name;
+        el.snellMat1Select.appendChild(optS1);
+
+        const optS2 = document.createElement("option");
+        optS2.value = String(idx);
+        optS2.textContent = m.name;
+        el.snellMat2Select.appendChild(optS2);
       });
 
       const customOpt = document.createElement("option");
@@ -1169,12 +1324,28 @@
       customZ2.textContent = "— Personalizado (Z manual) —";
       el.mat2Select.appendChild(customZ2);
 
+      const customS1 = document.createElement("option");
+      customS1.value = "custom";
+      customS1.textContent = "— Personalizado (Vᵢ manual) —";
+      el.snellMat1Select.appendChild(customS1);
+
+      const customS2 = document.createElement("option");
+      customS2.value = "custom";
+      customS2.textContent = "— Personalizado (V₂ manual) —";
+      el.snellMat2Select.appendChild(customS2);
+
       el.materialSelect.value = String(state.materialIndex);
       el.freqMaterialSelect.value = "";
       el.mat1Select.value = String(state.reflectionMode.mat1Index);
       el.mat2Select.value = String(state.reflectionMode.mat2Index);
       el.z1Input.value = state.reflectionMode.z1;
       el.z2Input.value = state.reflectionMode.z2;
+      el.snellMat1Select.value = String(state.refractionMode.mat1Index);
+      el.snellMat2Select.value = String(state.refractionMode.mat2Index);
+      el.snellV1Input.value = state.refractionMode.v1;
+      el.snellV2Input.value = state.refractionMode.v2;
+      el.snellAlphaInput.value = state.refractionMode.alphaDeg;
+      el.snellThetaInput.value = state.refractionMode.thetaDeg;
     }
 
     function getMaterialVelocityInUnit(mat, mode, unit) {
@@ -1184,6 +1355,7 @@
       switch (unit) {
         case "in_us": return vIn;
         case "cm_us": return vCm;
+        case "km_s":  return +(vCm * 10).toFixed(4);
         case "mm_us": return +(vCm * 10).toFixed(4);
         case "m_s":   return Math.round(vCm * 10000);
         case "in_s":  return Math.round(vIn * 1e6);
@@ -1239,6 +1411,7 @@
       switch (unit) {
         case "in_us": return v * 0.0254 * 1e6;
         case "cm_us": return v * 0.01 * 1e6;
+        case "km_s":  return v * 1000;
         case "mm_us": return v * 0.001 * 1e6;
         case "m_s":   return v;
         case "in_s":  return v * 0.0254;
@@ -1288,6 +1461,7 @@
       return {
         in_us: "pulg/µseg",
         cm_us: "cm/µseg",
+        km_s: "km/seg",
         mm_us: "mm/µseg",
         m_s: "m/s",
         in_s: "pulg/s"
@@ -1410,6 +1584,154 @@
       calculate();
     }
 
+    function updateSnellTableHint() {
+      if (state.calcMode !== "refraction") return;
+      const solveFor = state.refractionMode.solveFor;
+      const slot = solveFor === "v2" ? 1 : (solveFor === "v1" ? 2 : state.refractionMode.activeSlot);
+      const label = slot === 1 ? "Material 1 &mdash; V<sub>i</sub>" : "Material 2 &mdash; V<sub>2</sub>";
+      el.tableTitle.innerHTML = `Tabla de Propiedades Ac&uacute;sticas (haz clic en una fila para asignar a ${label})`;
+    }
+
+    function applySnellMaterial(slot, value) {
+      const isFirst = slot === 1;
+      const selEl = isFirst ? el.snellMat1Select : el.snellMat2Select;
+      const inputEl = isFirst ? el.snellV1Input : el.snellV2Input;
+      const unitEl = isFirst ? el.snellV1Unit : el.snellV2Unit;
+      const btnL = isFirst ? el.btnSnell1Long : el.btnSnell2Long;
+      const btnS = isFirst ? el.btnSnell1Shear : el.btnSnell2Shear;
+
+      state.refractionMode.activeSlot = slot;
+      if (value === "custom") {
+        if (isFirst) state.refractionMode.mat1Index = "custom";
+        else state.refractionMode.mat2Index = "custom";
+        selEl.value = "custom";
+        btnS.disabled = false;
+        updateSnellTableHint();
+        highlightTableRow();
+        calculate();
+        return;
+      }
+
+      const idx = Number(value);
+      const mat = MATERIALS[idx];
+      if (!mat) return;
+
+      if (isFirst) state.refractionMode.mat1Index = idx;
+      else state.refractionMode.mat2Index = idx;
+      selEl.value = String(idx);
+
+      const hasShear = mat.vs_in !== null;
+      btnS.disabled = !hasShear;
+      let wave = isFirst ? state.refractionMode.wave1 : state.refractionMode.wave2;
+      if (!hasShear && wave === "shear") {
+        wave = "longitudinal";
+        if (isFirst) state.refractionMode.wave1 = "longitudinal";
+        else state.refractionMode.wave2 = "longitudinal";
+      }
+      btnL.classList.toggle("active", wave === "longitudinal");
+      btnS.classList.toggle("active", wave === "shear");
+
+      const val = getMaterialVelocityInUnit(mat, wave, unitEl.value);
+      if (val !== null) {
+        inputEl.value = val;
+        if (isFirst) state.refractionMode.v1 = String(val);
+        else state.refractionMode.v2 = String(val);
+      }
+
+      updateSnellTableHint();
+      highlightTableRow();
+      calculate();
+    }
+
+    function updateSnellPresetHighlight() {
+      const alphaDeg = parseFloat(el.snellAlphaInput.value);
+      el.snellAlphaPresets.querySelectorAll(".preset-btn").forEach((btn) => {
+        const target = parseFloat(btn.dataset.deg);
+        btn.classList.toggle("active", isFinite(alphaDeg) && Math.abs(alphaDeg - target) < 1e-6);
+      });
+      const thetaDeg = parseFloat(el.snellThetaInput.value);
+      el.snellThetaPresets.querySelectorAll(".preset-btn").forEach((btn) => {
+        const target = parseFloat(btn.dataset.deg);
+        btn.classList.toggle("active", isFinite(thetaDeg) && Math.abs(thetaDeg - target) < 1e-6);
+      });
+    }
+
+    function updateSnellSubModeUI() {
+      const solveFor = state.refractionMode.solveFor;
+      const isTheta = solveFor === "theta";
+      const isAlpha = solveFor === "alpha";
+      const isV2 = solveFor === "v2";
+      const isV1 = solveFor === "v1";
+      const isVelSolve = isV1 || isV2;
+
+      el.btnSolveTheta.classList.toggle("active", isTheta);
+      el.btnSolveAlpha.classList.toggle("active", isAlpha);
+      el.btnSolveV2.classList.toggle("active", isV2);
+      el.btnSolveV1.classList.toggle("active", isV1);
+
+      el.snellMat1Field.classList.toggle("hidden", isV1);
+      el.snellMat2Field.classList.toggle("hidden", isV2);
+      el.snellSwapRow.classList.toggle("hidden", isVelSolve);
+      el.snellAlphaField.classList.toggle("hidden", isAlpha);
+      el.snellThetaField.classList.toggle("hidden", isTheta);
+
+      if (state.calcMode === "refraction") {
+        el.matchBox.classList.toggle("hidden", !isVelSolve);
+      }
+
+      if (isTheta) {
+        el.formulaBadge.innerHTML = "sen &theta; = (sen &alpha; &middot; V<sub>2</sub>) / V<sub>i</sub>";
+        el.resHeroLabel.innerHTML = "&Aacute;ngulo refractado (&theta;) y seno";
+        el.resHeroSep.innerHTML = "&nbsp;|&nbsp;";
+        el.resPrimaryUnit1.innerHTML = "&Aacute;ngulo &theta;";
+        el.resPrimaryUnit2.innerHTML = "sen &theta;";
+        el.box1Label.innerHTML = "Coeficiente de refracci&oacute;n (V<sub>i</sub> / V<sub>2</sub>)";
+        el.box2Label.innerHTML = "Seno del &aacute;ngulo incidente (sen &alpha;)";
+        el.box3Label.innerHTML = "1er &aacute;ngulo cr&iacute;tico (&theta;<sub>L</sub> = 90&deg;)";
+        el.box4Label.innerHTML = "2do &aacute;ngulo cr&iacute;tico (&theta;<sub>S</sub> = 90&deg;)";
+        el.box3.classList.add("sensitivity");
+        el.box4.classList.add("sensitivity");
+      } else if (isAlpha) {
+        el.formulaBadge.innerHTML = "sen &alpha; = (sen &theta; &middot; V<sub>i</sub>) / V<sub>2</sub>";
+        el.resHeroLabel.innerHTML = "&Aacute;ngulo incidente (&alpha;) y seno";
+        el.resHeroSep.innerHTML = "&nbsp;|&nbsp;";
+        el.resPrimaryUnit1.innerHTML = "&Aacute;ngulo &alpha;";
+        el.resPrimaryUnit2.innerHTML = "sen &alpha;";
+        el.box1Label.innerHTML = "Coeficiente de refracci&oacute;n (V<sub>i</sub> / V<sub>2</sub>)";
+        el.box2Label.innerHTML = "Seno del &aacute;ngulo refractado (sen &theta;)";
+        el.box3Label.innerHTML = "1er &aacute;ngulo cr&iacute;tico (&theta;<sub>L</sub> = 90&deg;)";
+        el.box4Label.innerHTML = "2do &aacute;ngulo cr&iacute;tico (&theta;<sub>S</sub> = 90&deg;)";
+        el.box3.classList.add("sensitivity");
+        el.box4.classList.add("sensitivity");
+      } else if (isV2) {
+        el.formulaBadge.innerHTML = "V<sub>2</sub> = (V<sub>i</sub> &middot; sen &theta;) / sen &alpha;";
+        el.resHeroLabel.innerHTML = "Velocidad refractada (V<sub>2</sub>)";
+        el.resHeroSep.innerHTML = "&equiv;";
+        el.resPrimaryUnit1.textContent = "km/seg";
+        el.resPrimaryUnit2.innerHTML = "cm/&micro;seg";
+        el.box1Label.innerHTML = "En pulg/&micro;seg";
+        el.box2Label.textContent = "En metros/segundo (m/s)";
+        el.box3Label.innerHTML = "Coeficiente (sen &alpha; / sen &theta; = V<sub>i</sub> / V<sub>2</sub>)";
+        el.box4Label.innerHTML = "&Aacute;ngulo cr&iacute;tico activo (&theta; = 90&deg;)";
+        el.box3.classList.remove("sensitivity");
+        el.box4.classList.add("sensitivity");
+      } else {
+        el.formulaBadge.innerHTML = "V<sub>i</sub> = (V<sub>2</sub> &middot; sen &alpha;) / sen &theta;";
+        el.resHeroLabel.innerHTML = "Velocidad incidente (V<sub>i</sub>)";
+        el.resHeroSep.innerHTML = "&equiv;";
+        el.resPrimaryUnit1.textContent = "km/seg";
+        el.resPrimaryUnit2.innerHTML = "cm/&micro;seg";
+        el.box1Label.innerHTML = "En pulg/&micro;seg";
+        el.box2Label.textContent = "En metros/segundo (m/s)";
+        el.box3Label.innerHTML = "Coeficiente (sen &alpha; / sen &theta; = V<sub>i</sub> / V<sub>2</sub>)";
+        el.box4Label.innerHTML = "&Aacute;ngulo cr&iacute;tico activo (&theta; = 90&deg;)";
+        el.box3.classList.remove("sensitivity");
+        el.box4.classList.add("sensitivity");
+      }
+      updateSnellTableHint();
+      updateSnellPresetHighlight();
+    }
+
     function saveCurrentModeInputs() {
       if (state.calcMode === "wavelength") {
         state.wavelengthMode.velocity = el.velocityInput.value;
@@ -1429,6 +1751,13 @@
       } else if (state.calcMode === "reflection") {
         state.reflectionMode.z1 = el.z1Input.value;
         state.reflectionMode.z2 = el.z2Input.value;
+      } else if (state.calcMode === "refraction") {
+        state.refractionMode.v1 = el.snellV1Input.value;
+        state.refractionMode.v1Unit = el.snellV1Unit.value;
+        state.refractionMode.v2 = el.snellV2Input.value;
+        state.refractionMode.v2Unit = el.snellV2Unit.value;
+        state.refractionMode.alphaDeg = el.snellAlphaInput.value;
+        state.refractionMode.thetaDeg = el.snellThetaInput.value;
       }
     }
 
@@ -1485,26 +1814,29 @@
       if (mode === "wavelength") el.formulaBadge.innerHTML = "&lambda; = V / f";
       else if (mode === "frequency") el.formulaBadge.innerHTML = "f = V / &lambda;";
       else if (mode === "velocity") el.formulaBadge.innerHTML = "V = &lambda; &middot; f";
-      else el.formulaBadge.innerHTML = "%R = [(Z<sub>2</sub> &minus; Z<sub>1</sub>) / (Z<sub>2</sub> + Z<sub>1</sub>)]&sup2;";
+      else if (mode === "reflection") el.formulaBadge.innerHTML = "%R = [(Z<sub>2</sub> &minus; Z<sub>1</sub>) / (Z<sub>2</sub> + Z<sub>1</sub>)]&sup2;";
+      else el.formulaBadge.innerHTML = "sen &alpha; / sen &theta; = V<sub>i</sub> / V<sub>2</sub>";
 
       // Toggle input fields cleanly per mode
       const isWavelength = mode === "wavelength";
       const isFrequency = mode === "frequency";
       const isVelocity = mode === "velocity";
       const isReflection = mode === "reflection";
+      const isRefraction = mode === "refraction";
 
       el.materialField.classList.toggle("hidden", !isWavelength);
       el.waveTypeField.classList.toggle("hidden", !isWavelength);
       el.materialMeta.classList.toggle("hidden", !isWavelength);
 
-      el.velocityField.classList.toggle("hidden", isVelocity || isReflection);
-      el.wavelengthField.classList.toggle("hidden", isWavelength || isReflection);
-      el.freqField.classList.toggle("hidden", isFrequency || isReflection);
+      el.velocityField.classList.toggle("hidden", isVelocity || isReflection || isRefraction);
+      el.wavelengthField.classList.toggle("hidden", isWavelength || isReflection || isRefraction);
+      el.freqField.classList.toggle("hidden", isFrequency || isReflection || isRefraction);
 
       el.freqModeHelper.classList.toggle("hidden", !isFrequency);
       el.velocityModeNote.classList.toggle("hidden", !isVelocity);
       el.reflectionFields.classList.toggle("hidden", !isReflection);
-      el.btnClear.classList.toggle("hidden", isWavelength || isReflection);
+      el.refractionFields.classList.toggle("hidden", !isRefraction);
+      el.btnClear.classList.toggle("hidden", isWavelength || isReflection || isRefraction);
 
       // Restore per-mode inputs
       if (isWavelength) {
@@ -1542,17 +1874,43 @@
         el.freqUnit.value = state.velocityMode.freqUnit;
         el.freqInput.value = state.velocityMode.freq;
         el.customTag.textContent = "Cálculo directo";
-      } else {
+      } else if (isReflection) {
         el.inputPanelTitle.textContent = "Materiales de la interfaz (Z₁ → Z₂)";
         el.mat1Select.value = String(state.reflectionMode.mat1Index);
         el.mat2Select.value = String(state.reflectionMode.mat2Index);
         el.z1Input.value = state.reflectionMode.z1;
         el.z2Input.value = state.reflectionMode.z2;
         el.customTag.textContent = "Impedancia acústica";
+      } else {
+        el.inputPanelTitle.textContent = "Ley de Snell (Vᵢ → V₂)";
+        el.snellMat1Select.value = String(state.refractionMode.mat1Index);
+        el.snellMat2Select.value = String(state.refractionMode.mat2Index);
+        el.snellV1Unit.value = state.refractionMode.v1Unit;
+        el.snellV2Unit.value = state.refractionMode.v2Unit;
+        el.snellV1Input.value = state.refractionMode.v1;
+        el.snellV2Input.value = state.refractionMode.v2;
+        el.snellAlphaInput.value = state.refractionMode.alphaDeg;
+        el.snellThetaInput.value = state.refractionMode.thetaDeg;
+        el.btnSnell1Long.classList.toggle("active", state.refractionMode.wave1 === "longitudinal");
+        el.btnSnell1Shear.classList.toggle("active", state.refractionMode.wave1 === "shear");
+        el.btnSnell2Long.classList.toggle("active", state.refractionMode.wave2 === "longitudinal");
+        el.btnSnell2Shear.classList.toggle("active", state.refractionMode.wave2 === "shear");
+        if (state.refractionMode.mat1Index !== "custom") {
+          el.btnSnell1Shear.disabled = MATERIALS[state.refractionMode.mat1Index].vs_in === null;
+        } else {
+          el.btnSnell1Shear.disabled = false;
+        }
+        if (state.refractionMode.mat2Index !== "custom") {
+          el.btnSnell2Shear.disabled = MATERIALS[state.refractionMode.mat2Index].vs_in === null;
+        } else {
+          el.btnSnell2Shear.disabled = false;
+        }
+        el.customTag.textContent = "Ley de Snell";
       }
 
       // Result card layout configuration
-      el.matchBox.classList.toggle("hidden", !isVelocity);
+      const showMatchInRefraction = isRefraction && (state.refractionMode.solveFor === "v1" || state.refractionMode.solveFor === "v2");
+      el.matchBox.classList.toggle("hidden", !isVelocity && !showMatchInRefraction);
 
       if (isWavelength) {
         el.resHeroLabel.innerHTML = "Longitud de onda (&lambda;)";
@@ -1593,7 +1951,7 @@
         el.box4.classList.add("sensitivity");
         el.waveHeaderTitle.textContent = "Representación de la onda (escala visual relativa)";
         el.tableTitle.innerHTML = "Tabla de Propiedades Ac&uacute;sticas (referencia &middot; haz clic en una fila para usarla en &lambda;)";
-      } else {
+      } else if (isReflection) {
         el.resHeroLabel.textContent = "Energía reflejada (%R) y transmitida (%T)";
         el.resHeroSep.innerHTML = "&nbsp;|&nbsp;";
         el.resPrimaryUnit1.textContent = "% Reflejado (%R)";
@@ -1606,6 +1964,9 @@
         el.box4.classList.add("sensitivity");
         el.waveHeaderTitle.innerHTML = "Diagrama de interfaz ac&uacute;stica (Z<sub>1</sub> &rarr; Z<sub>2</sub>)";
         updateReflectionTableHint();
+      } else {
+        el.waveHeaderTitle.innerHTML = "Diagrama de refracci&oacute;n &mdash; Ley de Snell (&alpha; &rarr; &theta;)";
+        updateSnellSubModeUI();
       }
 
       updatePresetHighlight();
@@ -1799,47 +2160,384 @@
         return;
       }
 
-      // state.calcMode === "reflection"
-      const m1Name = state.reflectionMode.mat1Index === "custom" ? "Manual Z₁" : MATERIALS[state.reflectionMode.mat1Index].name;
-      const m2Name = state.reflectionMode.mat2Index === "custom" ? "Manual Z₂" : MATERIALS[state.reflectionMode.mat2Index].name;
-      el.modeSummary.textContent = `${m1Name} → ${m2Name}`;
+      if (state.calcMode === "reflection") {
+        const m1Name = state.reflectionMode.mat1Index === "custom" ? "Manual Z₁" : MATERIALS[state.reflectionMode.mat1Index].name;
+        const m2Name = state.reflectionMode.mat2Index === "custom" ? "Manual Z₂" : MATERIALS[state.reflectionMode.mat2Index].name;
+        el.modeSummary.textContent = `${m1Name} → ${m2Name}`;
 
-      const z1 = parseFloat(el.z1Input.value);
-      const z2 = parseFloat(el.z2Input.value);
+        const z1 = parseFloat(el.z1Input.value);
+        const z2 = parseFloat(el.z2Input.value);
 
-      if (!isFinite(z1) || z1 <= 0 || !isFinite(z2) || z2 <= 0) {
-        clearResults("Selecciona dos materiales con impedancia Z registrada o ingresa Z<sub>1</sub> y Z<sub>2</sub> mayores que cero.");
-        drawReflectionDiagram(null, null, m1Name, m2Name);
+        if (!isFinite(z1) || z1 <= 0 || !isFinite(z2) || z2 <= 0) {
+          clearResults("Selecciona dos materiales con impedancia Z registrada o ingresa Z<sub>1</sub> y Z<sub>2</sub> mayores que cero.");
+          drawReflectionDiagram(null, null, m1Name, m2Name);
+          return;
+        }
+
+        const diffZ = z2 - z1;
+        const sumZ = z2 + z1;
+        const rAmp = diffZ / sumZ;
+        const R = rAmp * rAmp;
+        const T = 1 - R;
+        const pctR = R * 100;
+        const pctT = T * 100;
+        const ratioZ = z2 / z1;
+
+        el.resPrimary1.textContent = fmtPct(pctR);
+        el.resPrimary2.textContent = fmtPct(pctT);
+        el.box1Val.textContent = fmt(R, 6);
+        el.box2Val.textContent = fmt(T, 6);
+        const rSign = rAmp > 0 ? "+" : "";
+        const phaseNote = rAmp < 0 ? " (inversión de fase)" : "";
+        el.box3Val.textContent = `${rSign}${fmt(rAmp, 4)}${phaseNote}`;
+        el.box4Val.textContent = `${fmt(ratioZ, 3)}×`;
+
+        el.stepsBox.innerHTML = `
+          <div><strong>Fórmula:</strong> %R = [ (Z<sub>2</sub> &minus; Z<sub>1</sub>) / (Z<sub>2</sub> + Z<sub>1</sub>) ]&sup2; &times; 100</div>
+          <div><strong>Datos:</strong> Z<sub>1</sub> (${m1Name}) = ${fmt(z1, 5)} &nbsp;|&nbsp; Z<sub>2</sub> (${m2Name}) = ${fmt(z2, 5)} gr/cm&sup2;&middot;&micro;seg</div>
+          <div><strong>Sustitución:</strong> R = [ (${fmt(z2, 5)} &minus; ${fmt(z1, 5)}) / (${fmt(z2, 5)} + ${fmt(z1, 5)}) ]&sup2; = [ ${fmt(diffZ, 5)} / ${fmt(sumZ, 5)} ]&sup2; = (${fmt(rAmp, 4)})&sup2; = <strong>${fmt(R, 6)}</strong></div>
+          <div><strong>Resultado:</strong> <strong>%R = ${fmtPct(pctR)}%</strong> reflejado &nbsp;|&nbsp; <strong>%T = ${fmtPct(pctT)}%</strong> transmitido</div>
+        `;
+
+        highlightTableRow();
+        drawReflectionDiagram(pctR, pctT, m1Name, m2Name);
         return;
       }
 
-      const diffZ = z2 - z1;
-      const sumZ = z2 + z1;
-      const rAmp = diffZ / sumZ;
-      const R = rAmp * rAmp;
-      const T = 1 - R;
-      const pctR = R * 100;
-      const pctT = T * 100;
-      const ratioZ = z2 / z1;
+      // state.calcMode === "refraction" (Ley de Snell)
+      const solveFor = state.refractionMode.solveFor;
+      const sm1Name = state.refractionMode.mat1Index === "custom" ? "Manual Vᵢ" : MATERIALS[state.refractionMode.mat1Index].name;
+      const sm2Name = state.refractionMode.mat2Index === "custom" ? "Manual V₂" : MATERIALS[state.refractionMode.mat2Index].name;
+      const w1Tag = state.refractionMode.wave1 === "longitudinal" ? "VL" : "VS";
+      const w2Tag = state.refractionMode.wave2 === "longitudinal" ? "VL" : "VS";
 
-      el.resPrimary1.textContent = fmtPct(pctR);
-      el.resPrimary2.textContent = fmtPct(pctT);
-      el.box1Val.textContent = fmt(R, 6);
-      el.box2Val.textContent = fmt(T, 6);
-      const rSign = rAmp > 0 ? "+" : "";
-      const phaseNote = rAmp < 0 ? " (inversión de fase)" : "";
-      el.box3Val.textContent = `${rSign}${fmt(rAmp, 4)}${phaseNote}`;
-      el.box4Val.textContent = `${fmt(ratioZ, 3)}×`;
+      const v1Raw = parseFloat(el.snellV1Input.value);
+      const v2Raw = parseFloat(el.snellV2Input.value);
+      const alphaRaw = parseFloat(el.snellAlphaInput.value);
+      const thetaRaw = parseFloat(el.snellThetaInput.value);
+      const v1Unit = el.snellV1Unit.value;
+      const v2Unit = el.snellV2Unit.value;
+      const deg2rad = Math.PI / 180;
+      const rad2deg = 180 / Math.PI;
 
-      el.stepsBox.innerHTML = `
-        <div><strong>Fórmula:</strong> %R = [ (Z<sub>2</sub> &minus; Z<sub>1</sub>) / (Z<sub>2</sub> + Z<sub>1</sub>) ]&sup2; &times; 100</div>
-        <div><strong>Datos:</strong> Z<sub>1</sub> (${m1Name}) = ${fmt(z1, 5)} &nbsp;|&nbsp; Z<sub>2</sub> (${m2Name}) = ${fmt(z2, 5)} gr/cm&sup2;&middot;&micro;seg</div>
-        <div><strong>Sustitución:</strong> R = [ (${fmt(z2, 5)} &minus; ${fmt(z1, 5)}) / (${fmt(z2, 5)} + ${fmt(z1, 5)}) ]&sup2; = [ ${fmt(diffZ, 5)} / ${fmt(sumZ, 5)} ]&sup2; = (${fmt(rAmp, 4)})&sup2; = <strong>${fmt(R, 6)}</strong></div>
-        <div><strong>Resultado:</strong> <strong>%R = ${fmtPct(pctR)}%</strong> reflejado &nbsp;|&nbsp; <strong>%T = ${fmtPct(pctT)}%</strong> transmitido</div>
-      `;
+      if (solveFor === "v2" || solveFor === "v1") {
+        const solvingV2 = solveFor === "v2";
+        const knownMatName = solvingV2 ? `${sm1Name} (${w1Tag})` : `${sm2Name} (${w2Tag})`;
+        el.modeSummary.textContent = solvingV2 ? `${knownMatName} → calcular V₂` : `calcular Vᵢ → ${knownMatName}`;
 
-      highlightTableRow();
-      drawReflectionDiagram(pctR, pctT, m1Name, m2Name);
+        const knownVRaw = solvingV2 ? v1Raw : v2Raw;
+        const knownVUnit = solvingV2 ? v1Unit : v2Unit;
+
+        if (
+          !isFinite(knownVRaw) || knownVRaw <= 0 ||
+          !isFinite(alphaRaw) || alphaRaw <= 0 || alphaRaw > 90 ||
+          !isFinite(thetaRaw) || thetaRaw <= 0 || thetaRaw > 90
+        ) {
+          const vSymbol = solvingV2 ? "V<sub>i</sub>" : "V<sub>2</sub>";
+          clearResults(`Ingresa ${vSymbol} mayor que cero y &aacute;ngulos &alpha;, &theta; mayores que 0&deg; y hasta 90&deg;.`);
+          drawSnellDiagram(null, null, "ok", solvingV2 ? sm1Name : "Vᵢ", solvingV2 ? "V₂" : sm2Name);
+          return;
+        }
+
+        const knownVMs = velocityToMetersPerSec(knownVRaw, knownVUnit);
+        const sinAlpha = Math.sin(alphaRaw * deg2rad);
+        const sinTheta = Math.sin(thetaRaw * deg2rad);
+        const nSnell = sinAlpha / sinTheta;
+
+        const v1Ms = solvingV2 ? knownVMs : (knownVMs * sinAlpha) / sinTheta;
+        const v2Ms = solvingV2 ? (knownVMs * sinTheta) / sinAlpha : knownVMs;
+        const solvedMs = solvingV2 ? v2Ms : v1Ms;
+
+        const v1KmS = v1Ms / 1000;
+        const v2KmS = v2Ms / 1000;
+        const solvedKmS = solvedMs / 1000;
+        const solvedCmUs = solvedMs / 1e4;
+        const solvedInUs = solvedMs / (0.0254 * 1e6);
+
+        el.resPrimary1.textContent = fmt(solvedKmS, 4);
+        el.resPrimary2.textContent = fmt(solvedCmUs, 4);
+        el.box1Val.textContent = `${fmt(solvedInUs, 4)} pulg/µseg`;
+        el.box2Val.textContent = `${fmt(solvedMs, 1)} m/s`;
+        el.box3Val.textContent = fmt(nSnell, 4);
+        el.box4Val.textContent = v1Ms < v2Ms
+          ? `${fmt(Math.asin(v1Ms / v2Ms) * rad2deg, 2)}°`
+          : "No aplica (Vᵢ ≥ V₂)";
+
+        const matches = findClosestMaterials(solvedCmUs, 3);
+        state.closestMaterialIndex = matches.length > 0 ? matches[0].index : null;
+        el.matchList.innerHTML = matches.map((m) => {
+          const badgeClass = m.diffPct <= 3 ? "close" : (m.diffPct <= 10 ? "near" : "far");
+          const waveLabel = m.waveType === "VL" ? "V<sub>L</sub>" : "V<sub>S</sub>";
+          const diffLabel = m.diffPct < 0.05 ? "Coincidencia exacta" : `Δ ${fmt(m.diffPct, 2)}%`;
+          return `
+            <div class="match-item">
+              <div class="match-item-main">
+                <span class="match-item-name">${m.name}</span>
+                <span class="match-item-val">(${waveLabel}: ${fmt(m.vCm * 10, 3)} km/s &middot; ${m.vCm} cm/&micro;s)</span>
+              </div>
+              <span class="match-badge ${badgeClass}">${diffLabel}</span>
+            </div>
+          `;
+        }).join("");
+
+        if (solvingV2) {
+          el.stepsBox.innerHTML = `
+            <div><strong>Ley de Snell:</strong> sen &alpha; / sen &theta; = V<sub>i</sub> / V<sub>2</sub> &nbsp;&rArr;&nbsp; V<sub>2</sub> = (V<sub>i</sub> &middot; sen &theta;) / sen &alpha;</div>
+            <div><strong>Datos:</strong> V<sub>i</sub> = ${fmt(v1KmS, 3)} km/seg &nbsp;|&nbsp; &alpha; = ${fmt(alphaRaw, 2)}&deg; (sen &alpha; = ${fmt(sinAlpha, 4)}) &nbsp;|&nbsp; &theta; = ${fmt(thetaRaw, 2)}&deg; (sen &theta; = ${fmt(sinTheta, 4)})</div>
+            <div><strong>Sustitución:</strong> V<sub>2</sub> = (${fmt(v1KmS, 3)} &times; ${fmt(sinTheta, 4)}) / ${fmt(sinAlpha, 4)} = <strong>${fmt(v2KmS, 4)} km/seg</strong></div>
+            <div><strong>Equivalencias:</strong> ${fmt(solvedCmUs, 4)} cm/&micro;seg &nbsp;|&nbsp; ${fmt(solvedInUs, 4)} pulg/&micro;seg &nbsp;|&nbsp; ${fmt(solvedMs, 1)} m/s</div>
+          `;
+          highlightTableRow();
+          drawSnellDiagram(alphaRaw, thetaRaw, "ok", sm1Name, `V₂ = ${fmt(v2KmS, 3)} km/s`);
+        } else {
+          el.stepsBox.innerHTML = `
+            <div><strong>Ley de Snell:</strong> sen &alpha; / sen &theta; = V<sub>i</sub> / V<sub>2</sub> &nbsp;&rArr;&nbsp; V<sub>i</sub> = (V<sub>2</sub> &middot; sen &alpha;) / sen &theta;</div>
+            <div><strong>Datos:</strong> V<sub>2</sub> = ${fmt(v2KmS, 3)} km/seg &nbsp;|&nbsp; &alpha; = ${fmt(alphaRaw, 2)}&deg; (sen &alpha; = ${fmt(sinAlpha, 4)}) &nbsp;|&nbsp; &theta; = ${fmt(thetaRaw, 2)}&deg; (sen &theta; = ${fmt(sinTheta, 4)})</div>
+            <div><strong>Sustitución:</strong> V<sub>i</sub> = (${fmt(v2KmS, 3)} &times; ${fmt(sinAlpha, 4)}) / ${fmt(sinTheta, 4)} = <strong>${fmt(v1KmS, 4)} km/seg</strong></div>
+            <div><strong>Equivalencias:</strong> ${fmt(solvedCmUs, 4)} cm/&micro;seg &nbsp;|&nbsp; ${fmt(solvedInUs, 4)} pulg/&micro;seg &nbsp;|&nbsp; ${fmt(solvedMs, 1)} m/s</div>
+          `;
+          highlightTableRow();
+          drawSnellDiagram(alphaRaw, thetaRaw, "ok", `Vᵢ = ${fmt(v1KmS, 3)} km/s`, sm2Name);
+        }
+        return;
+      }
+
+      state.closestMaterialIndex = null;
+      el.modeSummary.textContent = `${sm1Name} (${w1Tag}) → ${sm2Name} (${w2Tag})`;
+
+      const solveTheta = solveFor === "theta";
+      const angleRaw = solveTheta ? alphaRaw : thetaRaw;
+
+      if (!isFinite(v1Raw) || v1Raw <= 0 || !isFinite(v2Raw) || v2Raw <= 0 || !isFinite(angleRaw) || angleRaw < 0 || angleRaw > 90) {
+        clearResults("Ingresa velocidades V<sub>i</sub>, V<sub>2</sub> mayores que cero y un &aacute;ngulo entre 0&deg; y 90&deg;.");
+        drawSnellDiagram(null, null, "ok", sm1Name, sm2Name);
+        return;
+      }
+
+      const v1Ms = velocityToMetersPerSec(v1Raw, v1Unit);
+      const v2Ms = velocityToMetersPerSec(v2Raw, v2Unit);
+      const v1KmS = v1Ms / 1000;
+      const v2KmS = v2Ms / 1000;
+      const nSnell = v1Ms / v2Ms; // Coeficiente de refracción = sen α / sen θ = Vi / V2
+      const sinKnown = Math.sin(angleRaw * deg2rad);
+
+      // Critical angles (1st using VL of mat2 if table material, 2nd using VS of mat2 if available)
+      let crit1Text = "No aplica (Vᵢ ≥ V₂)";
+      let crit2Text = "No aplica";
+      if (state.refractionMode.mat2Index !== "custom") {
+        const m2 = MATERIALS[state.refractionMode.mat2Index];
+        const v2LMs = m2.vl_cm * 10000;
+        const v2SMs = m2.vs_cm !== null ? m2.vs_cm * 10000 : null;
+        if (v1Ms < v2LMs) {
+          const ac1 = Math.asin(v1Ms / v2LMs) * rad2deg;
+          crit1Text = `${fmt(ac1, 2)}°`;
+        } else {
+          crit1Text = "No existe (Vᵢ ≥ V₂L)";
+        }
+        if (v2SMs !== null) {
+          if (v1Ms < v2SMs) {
+            const ac2 = Math.asin(v1Ms / v2SMs) * rad2deg;
+            crit2Text = `${fmt(ac2, 2)}°`;
+          } else {
+            crit2Text = "No existe (Vᵢ ≥ V₂S)";
+          }
+        } else {
+          crit2Text = "Sin onda de corte";
+        }
+      } else {
+        if (v1Ms < v2Ms) {
+          const ac = Math.asin(v1Ms / v2Ms) * rad2deg;
+          crit1Text = `${fmt(ac, 2)}°`;
+        }
+        crit2Text = "Solo con material de tabla";
+      }
+
+      el.box1Val.textContent = fmt(nSnell, 4);
+      el.box2Val.textContent = fmt(sinKnown, 4);
+      el.box3Val.textContent = crit1Text;
+      el.box4Val.textContent = crit2Text;
+
+      if (solveTheta) {
+        // sen θ = (sen α · V2) / Vi
+        const sinTheta = (sinKnown * v2Ms) / v1Ms;
+        if (sinTheta > 1) {
+          const critActive = Math.asin(v1Ms / v2Ms) * rad2deg;
+          el.resPrimary1.textContent = "Reflexión total";
+          el.resPrimary2.textContent = fmt(sinTheta, 4);
+          el.stepsBox.innerHTML = `
+            <div><strong>Ley de Snell:</strong> sen &theta; = (sen &alpha; &middot; V<sub>2</sub>) / V<sub>i</sub></div>
+            <div><strong>Datos:</strong> &alpha; = ${fmt(angleRaw, 2)}&deg; (sen &alpha; = ${fmt(sinKnown, 4)}) &nbsp;|&nbsp; V<sub>i</sub> = ${fmt(v1KmS, 3)} km/seg &nbsp;|&nbsp; V<sub>2</sub> = ${fmt(v2KmS, 3)} km/seg</div>
+            <div><strong>Sustitución:</strong> sen &theta; = (${fmt(sinKnown, 4)} &times; ${fmt(v2KmS, 3)}) / ${fmt(v1KmS, 3)} = <strong>${fmt(sinTheta, 4)} &gt; 1</strong></div>
+            <div><strong>Aviso:</strong> &alpha; (${fmt(angleRaw, 2)}&deg;) supera el &aacute;ngulo cr&iacute;tico (<strong>${fmt(critActive, 2)}&deg;</strong>): ocurre <strong>reflexi&oacute;n total</strong> (no hay onda refractada de este modo).</div>
+          `;
+          highlightTableRow();
+          drawSnellDiagram(angleRaw, null, "total_reflection", sm1Name, sm2Name);
+          return;
+        }
+        const thetaDeg = Math.asin(Math.min(1, Math.max(-1, sinTheta))) * rad2deg;
+        el.resPrimary1.textContent = `${fmt(thetaDeg, 2)}°`;
+        el.resPrimary2.textContent = fmt(sinTheta, 4);
+        el.stepsBox.innerHTML = `
+          <div><strong>Ley de Snell:</strong> sen &alpha; / sen &theta; = V<sub>i</sub> / V<sub>2</sub> &nbsp;&rArr;&nbsp; sen &theta; = (sen &alpha; &middot; V<sub>2</sub>) / V<sub>i</sub></div>
+          <div><strong>Datos:</strong> &alpha; = ${fmt(angleRaw, 2)}&deg; (sen &alpha; = ${fmt(sinKnown, 4)}) &nbsp;|&nbsp; V<sub>i</sub> = ${fmt(v1KmS, 3)} km/seg &nbsp;|&nbsp; V<sub>2</sub> = ${fmt(v2KmS, 3)} km/seg</div>
+          <div><strong>Sustitución:</strong> sen &theta; = (${fmt(sinKnown, 4)} &times; ${fmt(v2KmS, 3)}) / ${fmt(v1KmS, 3)} = <strong>${fmt(sinTheta, 4)}</strong></div>
+          <div><strong>Resultado:</strong> &theta; = arcsen(${fmt(sinTheta, 4)}) = <strong>${fmt(thetaDeg, 2)}&deg;</strong> &nbsp;|&nbsp; Coeficiente (V<sub>i</sub>/V<sub>2</sub>) = <strong>${fmt(nSnell, 4)}</strong></div>
+        `;
+        highlightTableRow();
+        drawSnellDiagram(angleRaw, thetaDeg, "ok", sm1Name, sm2Name);
+      } else {
+        // sen α = (sen θ · Vi) / V2
+        const sinAlpha = (sinKnown * v1Ms) / v2Ms;
+        if (sinAlpha > 1) {
+          const maxTheta = Math.asin(v2Ms / v1Ms) * rad2deg;
+          el.resPrimary1.textContent = "Sin solución";
+          el.resPrimary2.textContent = fmt(sinAlpha, 4);
+          el.stepsBox.innerHTML = `
+            <div><strong>Ley de Snell:</strong> sen &alpha; = (sen &theta; &middot; V<sub>i</sub>) / V<sub>2</sub></div>
+            <div><strong>Datos:</strong> &theta; = ${fmt(angleRaw, 2)}&deg; (sen &theta; = ${fmt(sinKnown, 4)}) &nbsp;|&nbsp; V<sub>i</sub> = ${fmt(v1KmS, 3)} km/seg &nbsp;|&nbsp; V<sub>2</sub> = ${fmt(v2KmS, 3)} km/seg</div>
+            <div><strong>Sustitución:</strong> sen &alpha; = (${fmt(sinKnown, 4)} &times; ${fmt(v1KmS, 3)}) / ${fmt(v2KmS, 3)} = <strong>${fmt(sinAlpha, 4)} &gt; 1</strong></div>
+            <div><strong>Aviso:</strong> con V<sub>i</sub> &gt; V<sub>2</sub> el &aacute;ngulo refractado m&aacute;ximo posible es <strong>${fmt(maxTheta, 2)}&deg;</strong>.</div>
+          `;
+          highlightTableRow();
+          drawSnellDiagram(null, angleRaw, "no_solution", sm1Name, sm2Name);
+          return;
+        }
+        const alphaDeg = Math.asin(Math.min(1, Math.max(-1, sinAlpha))) * rad2deg;
+        el.resPrimary1.textContent = `${fmt(alphaDeg, 2)}°`;
+        el.resPrimary2.textContent = fmt(sinAlpha, 4);
+        el.stepsBox.innerHTML = `
+          <div><strong>Ley de Snell:</strong> sen &alpha; / sen &theta; = V<sub>i</sub> / V<sub>2</sub> &nbsp;&rArr;&nbsp; sen &alpha; = (sen &theta; &middot; V<sub>i</sub>) / V<sub>2</sub></div>
+          <div><strong>Datos:</strong> &theta; = ${fmt(angleRaw, 2)}&deg; (sen &theta; = ${fmt(sinKnown, 4)}) &nbsp;|&nbsp; V<sub>i</sub> = ${fmt(v1KmS, 3)} km/seg &nbsp;|&nbsp; V<sub>2</sub> = ${fmt(v2KmS, 3)} km/seg</div>
+          <div><strong>Sustitución:</strong> sen &alpha; = (${fmt(sinKnown, 4)} &times; ${fmt(v1KmS, 3)}) / ${fmt(v2KmS, 3)} = <strong>${fmt(sinAlpha, 4)}</strong></div>
+          <div><strong>Resultado:</strong> &alpha; = arcsen(${fmt(sinAlpha, 4)}) = <strong>${fmt(alphaDeg, 2)}&deg;</strong> &nbsp;|&nbsp; Coeficiente (V<sub>i</sub>/V<sub>2</sub>) = <strong>${fmt(nSnell, 4)}</strong></div>
+        `;
+        highlightTableRow();
+        drawSnellDiagram(alphaDeg, angleRaw, "ok", sm1Name, sm2Name);
+      }
+    }
+
+    function drawSnellDiagram(alphaDeg, thetaDeg, status, m1Name, m2Name) {
+      const canvas = el.waveCanvas;
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      const width = Math.max(300, Math.round(rect.width));
+      const height = 110;
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      const ctx = canvas.getContext("2d");
+      ctx.scale(dpr, dpr);
+
+      ctx.clearRect(0, 0, width, height);
+
+      const cx = Math.round(width / 2);
+      const cy = Math.round(height / 2);
+
+      // Top (Medium 1) and Bottom (Medium 2) shading
+      ctx.fillStyle = "rgba(56, 189, 248, 0.06)";
+      ctx.fillRect(0, 0, width, cy);
+      ctx.fillStyle = "rgba(52, 211, 153, 0.06)";
+      ctx.fillRect(0, cy, width, height - cy);
+
+      // Horizontal interface
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.55)";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(8, cy);
+      ctx.lineTo(width - 8, cy);
+      ctx.stroke();
+
+      // Vertical normal (dashed)
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.38)";
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(cx, 6);
+      ctx.lineTo(cx, height - 6);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Medium labels
+      ctx.font = "600 11px system-ui, sans-serif";
+      ctx.fillStyle = "#94a3b8";
+      ctx.textAlign = "left";
+      ctx.fillText(`Medio 1: ${m1Name}`, 10, 16);
+      ctx.fillText(`Medio 2: ${m2Name}`, 10, height - 8);
+
+      if (alphaDeg === null && thetaDeg === null) {
+        el.waveScaleLabel.textContent = "";
+        return;
+      }
+
+      const rayLen = 46;
+      const deg2rad = Math.PI / 180;
+
+      function drawRay(x1, y1, x2, y2, color) {
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+
+        const angle = Math.atan2(y2 - y1, x2 - x1);
+        const head = 6.5;
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - head * Math.cos(angle - Math.PI / 6), y2 - head * Math.sin(angle - Math.PI / 6));
+        ctx.lineTo(x2 - head * Math.cos(angle + Math.PI / 6), y2 - head * Math.sin(angle + Math.PI / 6));
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      if (alphaDeg !== null && isFinite(alphaDeg)) {
+        const aRad = alphaDeg * deg2rad;
+        const ix = cx - Math.sin(aRad) * rayLen;
+        const iy = cy - Math.cos(aRad) * rayLen;
+        drawRay(ix, iy, cx, cy, "#38bdf8");
+
+        ctx.font = "600 11px ui-monospace, monospace";
+        ctx.fillStyle = "#38bdf8";
+        ctx.textAlign = "right";
+        ctx.fillText(`α = ${fmt(alphaDeg, 1)}°`, cx - 10, 20);
+      }
+
+      if (status === "total_reflection") {
+        if (alphaDeg !== null && isFinite(alphaDeg)) {
+          const aRad = alphaDeg * deg2rad;
+          const rx = cx + Math.sin(aRad) * rayLen;
+          const ry = cy - Math.cos(aRad) * rayLen;
+          drawRay(cx, cy, rx, ry, "#fbbf24");
+        }
+        ctx.font = "600 11px ui-monospace, monospace";
+        ctx.fillStyle = "#fbbf24";
+        ctx.textAlign = "left";
+        ctx.fillText("Reflexión total", cx + 10, 20);
+        el.waveScaleLabel.textContent = "Reflexión total (sen θ > 1)";
+      } else if (status === "no_solution") {
+        if (thetaDeg !== null && isFinite(thetaDeg)) {
+          const tRad = thetaDeg * deg2rad;
+          const tx = cx + Math.sin(tRad) * rayLen;
+          const ty = cy + Math.cos(tRad) * rayLen;
+          drawRay(cx, cy, tx, ty, "#f87171");
+        }
+        ctx.font = "600 11px ui-monospace, monospace";
+        ctx.fillStyle = "#f87171";
+        ctx.textAlign = "left";
+        ctx.fillText("Sin solución (sen α > 1)", cx + 10, 20);
+        el.waveScaleLabel.textContent = "Sin solución (sen α > 1)";
+      } else if (thetaDeg !== null && isFinite(thetaDeg)) {
+        const tRad = thetaDeg * deg2rad;
+        const tx = cx + Math.sin(tRad) * rayLen;
+        const ty = cy + Math.cos(tRad) * rayLen;
+        drawRay(cx, cy, tx, ty, "#34d399");
+
+        ctx.font = "600 11px ui-monospace, monospace";
+        ctx.fillStyle = "#34d399";
+        ctx.textAlign = "left";
+        ctx.fillText(`θ = ${fmt(thetaDeg, 1)}°`, cx + 10, height - 10);
+        el.waveScaleLabel.textContent = `α = ${fmt(alphaDeg, 1)}° → θ = ${fmt(thetaDeg, 1)}°`;
+      }
     }
 
     function drawReflectionDiagram(pctR, pctT, m1Name, m2Name) {
@@ -2037,6 +2735,16 @@
       if (state.calcMode === "reflection") {
         return state.reflectionMode.mat1Index === idx || state.reflectionMode.mat2Index === idx;
       }
+      if (state.calcMode === "refraction") {
+        const sf = state.refractionMode.solveFor;
+        if (sf === "v2") {
+          return state.refractionMode.mat1Index === idx || state.closestMaterialIndex === idx;
+        }
+        if (sf === "v1") {
+          return state.refractionMode.mat2Index === idx || state.closestMaterialIndex === idx;
+        }
+        return state.refractionMode.mat1Index === idx || state.refractionMode.mat2Index === idx;
+      }
       return !state.customVelocity && idx === state.materialIndex;
     }
 
@@ -2067,6 +2775,12 @@
             applyReflectionMaterial(state.reflectionMode.activeSlot, idx);
             return;
           }
+          if (state.calcMode === "refraction") {
+            const sf = state.refractionMode.solveFor;
+            const slot = sf === "v2" ? 1 : (sf === "v1" ? 2 : state.refractionMode.activeSlot);
+            applySnellMaterial(slot, idx);
+            return;
+          }
           state.materialIndex = idx;
           el.materialSelect.value = String(idx);
           if (state.calcMode === "velocity") {
@@ -2091,6 +2805,209 @@
       const btn = e.target.closest(".mode-btn");
       if (!btn) return;
       setCalcMode(btn.dataset.mode);
+    });
+
+    el.btnSolveTheta.addEventListener("click", () => {
+      state.refractionMode.solveFor = "theta";
+      updateSnellSubModeUI();
+      calculate();
+    });
+
+    el.btnSolveAlpha.addEventListener("click", () => {
+      state.refractionMode.solveFor = "alpha";
+      updateSnellSubModeUI();
+      calculate();
+    });
+
+    el.btnSolveV2.addEventListener("click", () => {
+      state.refractionMode.solveFor = "v2";
+      state.refractionMode.activeSlot = 1;
+      updateSnellSubModeUI();
+      calculate();
+    });
+
+    el.btnSolveV1.addEventListener("click", () => {
+      state.refractionMode.solveFor = "v1";
+      state.refractionMode.activeSlot = 2;
+      updateSnellSubModeUI();
+      calculate();
+    });
+
+    el.snellMat1Select.addEventListener("focus", () => {
+      state.refractionMode.activeSlot = 1;
+      updateSnellTableHint();
+    });
+
+    el.snellMat2Select.addEventListener("focus", () => {
+      state.refractionMode.activeSlot = 2;
+      updateSnellTableHint();
+    });
+
+    el.snellMat1Select.addEventListener("change", () => {
+      applySnellMaterial(1, el.snellMat1Select.value);
+    });
+
+    el.snellMat2Select.addEventListener("change", () => {
+      applySnellMaterial(2, el.snellMat2Select.value);
+    });
+
+    el.btnSnell1Long.addEventListener("click", () => {
+      state.refractionMode.wave1 = "longitudinal";
+      el.btnSnell1Long.classList.add("active");
+      el.btnSnell1Shear.classList.remove("active");
+      if (state.refractionMode.mat1Index !== "custom") {
+        applySnellMaterial(1, state.refractionMode.mat1Index);
+      } else {
+        calculate();
+      }
+    });
+
+    el.btnSnell1Shear.addEventListener("click", () => {
+      if (el.btnSnell1Shear.disabled) return;
+      state.refractionMode.wave1 = "shear";
+      el.btnSnell1Shear.classList.add("active");
+      el.btnSnell1Long.classList.remove("active");
+      if (state.refractionMode.mat1Index !== "custom") {
+        applySnellMaterial(1, state.refractionMode.mat1Index);
+      } else {
+        calculate();
+      }
+    });
+
+    el.btnSnell2Long.addEventListener("click", () => {
+      state.refractionMode.wave2 = "longitudinal";
+      el.btnSnell2Long.classList.add("active");
+      el.btnSnell2Shear.classList.remove("active");
+      if (state.refractionMode.mat2Index !== "custom") {
+        applySnellMaterial(2, state.refractionMode.mat2Index);
+      } else {
+        calculate();
+      }
+    });
+
+    el.btnSnell2Shear.addEventListener("click", () => {
+      if (el.btnSnell2Shear.disabled) return;
+      state.refractionMode.wave2 = "shear";
+      el.btnSnell2Shear.classList.add("active");
+      el.btnSnell2Long.classList.remove("active");
+      if (state.refractionMode.mat2Index !== "custom") {
+        applySnellMaterial(2, state.refractionMode.mat2Index);
+      } else {
+        calculate();
+      }
+    });
+
+    el.snellV1Input.addEventListener("focus", () => {
+      state.refractionMode.activeSlot = 1;
+      updateSnellTableHint();
+    });
+
+    el.snellV2Input.addEventListener("focus", () => {
+      state.refractionMode.activeSlot = 2;
+      updateSnellTableHint();
+    });
+
+    el.snellV1Input.addEventListener("input", () => {
+      state.refractionMode.activeSlot = 1;
+      state.refractionMode.mat1Index = "custom";
+      state.refractionMode.v1 = el.snellV1Input.value;
+      el.snellMat1Select.value = "custom";
+      el.btnSnell1Shear.disabled = false;
+      highlightTableRow();
+      calculate();
+    });
+
+    el.snellV2Input.addEventListener("input", () => {
+      state.refractionMode.activeSlot = 2;
+      state.refractionMode.mat2Index = "custom";
+      state.refractionMode.v2 = el.snellV2Input.value;
+      el.snellMat2Select.value = "custom";
+      el.btnSnell2Shear.disabled = false;
+      highlightTableRow();
+      calculate();
+    });
+
+    el.snellV1Unit.addEventListener("change", () => {
+      state.refractionMode.v1Unit = el.snellV1Unit.value;
+      if (state.refractionMode.mat1Index !== "custom") {
+        applySnellMaterial(1, state.refractionMode.mat1Index);
+      } else {
+        calculate();
+      }
+    });
+
+    el.snellV2Unit.addEventListener("change", () => {
+      state.refractionMode.v2Unit = el.snellV2Unit.value;
+      if (state.refractionMode.mat2Index !== "custom") {
+        applySnellMaterial(2, state.refractionMode.mat2Index);
+      } else {
+        calculate();
+      }
+    });
+
+    el.btnSwapSnell.addEventListener("click", () => {
+      const tmpMat = state.refractionMode.mat1Index;
+      const tmpWave = state.refractionMode.wave1;
+      const tmpV = el.snellV1Input.value;
+      const tmpU = el.snellV1Unit.value;
+
+      state.refractionMode.mat1Index = state.refractionMode.mat2Index;
+      state.refractionMode.wave1 = state.refractionMode.wave2;
+      state.refractionMode.v1 = el.snellV2Input.value;
+      state.refractionMode.v1Unit = el.snellV2Unit.value;
+
+      state.refractionMode.mat2Index = tmpMat;
+      state.refractionMode.wave2 = tmpWave;
+      state.refractionMode.v2 = tmpV;
+      state.refractionMode.v2Unit = tmpU;
+
+      el.snellMat1Select.value = String(state.refractionMode.mat1Index);
+      el.snellMat2Select.value = String(state.refractionMode.mat2Index);
+      el.snellV1Unit.value = state.refractionMode.v1Unit;
+      el.snellV2Unit.value = state.refractionMode.v2Unit;
+      el.snellV1Input.value = state.refractionMode.v1;
+      el.snellV2Input.value = state.refractionMode.v2;
+
+      el.btnSnell1Long.classList.toggle("active", state.refractionMode.wave1 === "longitudinal");
+      el.btnSnell1Shear.classList.toggle("active", state.refractionMode.wave1 === "shear");
+      el.btnSnell2Long.classList.toggle("active", state.refractionMode.wave2 === "longitudinal");
+      el.btnSnell2Shear.classList.toggle("active", state.refractionMode.wave2 === "shear");
+
+      el.btnSnell1Shear.disabled = state.refractionMode.mat1Index !== "custom" && MATERIALS[state.refractionMode.mat1Index].vs_in === null;
+      el.btnSnell2Shear.disabled = state.refractionMode.mat2Index !== "custom" && MATERIALS[state.refractionMode.mat2Index].vs_in === null;
+
+      highlightTableRow();
+      calculate();
+    });
+
+    el.snellAlphaInput.addEventListener("input", () => {
+      state.refractionMode.alphaDeg = el.snellAlphaInput.value;
+      updateSnellPresetHighlight();
+      calculate();
+    });
+
+    el.snellAlphaPresets.addEventListener("click", (e) => {
+      const btn = e.target.closest(".preset-btn");
+      if (!btn) return;
+      el.snellAlphaInput.value = btn.dataset.deg;
+      state.refractionMode.alphaDeg = btn.dataset.deg;
+      updateSnellPresetHighlight();
+      calculate();
+    });
+
+    el.snellThetaInput.addEventListener("input", () => {
+      state.refractionMode.thetaDeg = el.snellThetaInput.value;
+      updateSnellPresetHighlight();
+      calculate();
+    });
+
+    el.snellThetaPresets.addEventListener("click", (e) => {
+      const btn = e.target.closest(".preset-btn");
+      if (!btn) return;
+      el.snellThetaInput.value = btn.dataset.deg;
+      state.refractionMode.thetaDeg = btn.dataset.deg;
+      updateSnellPresetHighlight();
+      calculate();
     });
 
     el.mat1Select.addEventListener("focus", () => {
